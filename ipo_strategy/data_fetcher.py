@@ -1,5 +1,6 @@
 """Market data fetching from Yahoo Finance for NSE (.NS) and BSE (.BO) equities."""
 
+from datetime import datetime, timedelta
 from dataclasses import dataclass
 from typing import Optional
 from zoneinfo import ZoneInfo
@@ -89,10 +90,18 @@ def search_indian_tickers(query: str) -> list[str]:
 
 
 def _resample_hourly_to_daily(hourly_df: pd.DataFrame) -> pd.DataFrame:
-    """Aggregate normalized 1h IST bars into daily OHLCV candles."""
+    """Aggregate normalized 1h IST bars into daily OHLCV candles, dropping zero-volume pre-open bars."""
     if hourly_df is None or hourly_df.empty:
         return pd.DataFrame()
-    grouped = hourly_df.groupby(hourly_df.index.normalize()).agg(
+
+    # Yahoo 1h feeds for Indian IPOs include a 09:15 IST Volume=0 bar with Low = IPO issue price.
+    # Drop zero-volume bars on any day that has real traded bars (Volume > 0).
+    day_has_vol = hourly_df.groupby(hourly_df.index.normalize())["Volume"].transform("max") > 0
+    filtered = hourly_df[(hourly_df["Volume"] > 0) | (~day_has_vol)]
+    if filtered.empty:
+        filtered = hourly_df
+
+    grouped = filtered.groupby(filtered.index.normalize()).agg(
         {
             "Open": "first",
             "High": "max",
@@ -104,6 +113,33 @@ def _resample_hourly_to_daily(hourly_df: pd.DataFrame) -> pd.DataFrame:
     grouped = grouped.dropna(subset=["Open", "High", "Low", "Close"]).sort_index()
     grouped["Volume"] = grouped["Volume"].fillna(0).astype(int)
     return grouped
+
+
+def _period_to_days(period: str) -> int:
+    mapping = {"1mo": 35, "3mo": 95, "6mo": 190, "1y": 370, "2y": 740, "5y": 1850, "max": 3650}
+    return mapping.get(period, 370)
+
+
+def _fetch_daily_df(ticker: yf.Ticker, period: str) -> pd.DataFrame:
+    """Fetch 1d OHLCV with explicit start/end fallback if Yahoo's period endpoint truncates."""
+    raw_daily = ticker.history(period=period, interval="1d", auto_adjust=False)
+    daily_df = _normalize_ohlcv(raw_daily)
+    if len(daily_df) <= 1:
+        try:
+            end_dt = datetime.now(IST).date() + timedelta(days=2)
+            start_dt = end_dt - timedelta(days=_period_to_days(period))
+            raw_range = ticker.history(
+                start=start_dt.isoformat(),
+                end=end_dt.isoformat(),
+                interval="1d",
+                auto_adjust=False,
+            )
+            range_df = _normalize_ohlcv(raw_range)
+            if len(range_df) > len(daily_df):
+                daily_df = range_df
+        except Exception:
+            pass
+    return _heal_daily_with_hourly(ticker, daily_df)
 
 
 def _heal_daily_with_hourly(ticker: yf.Ticker, daily_df: pd.DataFrame) -> pd.DataFrame:
@@ -165,9 +201,7 @@ def fetch_ipo_data(
 
         try:
             ticker = yf.Ticker(candidate)
-            raw_daily = ticker.history(period=period, interval="1d", auto_adjust=False)
-            daily_df = _normalize_ohlcv(raw_daily)
-            daily_df = _heal_daily_with_hourly(ticker, daily_df)
+            daily_df = _fetch_daily_df(ticker, period)
             if daily_df.empty:
                 continue
 

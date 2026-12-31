@@ -264,21 +264,23 @@ def test_min_consolidation_days_blocks_early_day2_breakout():
 
 def test_heal_daily_with_hourly_recovers_missing_day1():
     # Simulate Yahoo 1d returning only Day 2 (2026-12-31), while 1h has Day 1 (2026-12-30) + Day 2
+    # Include a 09:15 Volume=0 SPOS pre-open ghost bar at Low=127.0 (issue price) that must be ignored.
     daily_only_day2 = _make_daily_df([("2026-12-31", 144.0, 149.8, 143.0, 148.0, 50000)])
     hourly_idx = pd.to_datetime(
         [
             "2026-12-30 09:15:00+05:30",
+            "2026-12-30 10:15:00+05:30",
             "2026-12-30 14:15:00+05:30",
             "2026-12-31 09:15:00+05:30",
         ]
     )
     raw_hourly = pd.DataFrame(
         {
-            "Open": [150.0, 145.0, 144.0],
-            "High": [162.0, 148.0, 149.8],
-            "Low": [141.0, 142.0, 143.0],
-            "Close": [146.0, 143.4, 148.0],
-            "Volume": [30000, 20000, 50000],
+            "Open": [127.0, 150.0, 145.0, 144.0],
+            "High": [155.0, 162.0, 148.0, 149.8],
+            "Low": [127.0, 141.0, 142.0, 143.0],
+            "Close": [150.0, 146.0, 143.4, 148.0],
+            "Volume": [0, 30000, 20000, 50000],
         },
         index=hourly_idx,
     )
@@ -291,5 +293,5 @@ def test_heal_daily_with_hourly_recovers_missing_day1():
     assert len(healed) == 2
     assert str(healed.index[0].date()) == "2026-12-30"
     assert float(healed.iloc[0]["High"]) == 162.0
-    assert float(healed.iloc[0]["Low"]) == 141.0
+    assert float(healed.iloc[0]["Low"]) == 141.0  # 09:15 Volume=0 ghost low (127.0) excluded
     assert str(healed.index[1].date()) == "2026-12-31"
