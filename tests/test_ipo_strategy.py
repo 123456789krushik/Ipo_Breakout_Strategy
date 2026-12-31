@@ -7,7 +7,7 @@ import pandas as pd
 
 from ipo_strategy.backtester import backtest_single_stock
 from ipo_strategy.config import StrategyConfig
-from ipo_strategy.data_fetcher import FetchedStockData, candidate_symbols
+from ipo_strategy.data_fetcher import FetchedStockData, _heal_daily_with_hourly, _normalize_ohlcv, candidate_symbols
 from ipo_strategy.scanner import scan_watchlist
 from ipo_strategy.state_store import IPOStateStore
 from ipo_strategy.strategy import PositionState, compute_position_size
@@ -260,3 +260,36 @@ def test_min_consolidation_days_blocks_early_day2_breakout():
     trade, reason = backtest_single_stock(data, cfg)
     assert trade is None
     assert "Never crossed" in reason
+
+
+def test_heal_daily_with_hourly_recovers_missing_day1():
+    # Simulate Yahoo 1d returning only Day 2 (2026-12-31), while 1h has Day 1 (2026-12-30) + Day 2
+    daily_only_day2 = _make_daily_df([("2026-12-31", 144.0, 149.8, 143.0, 148.0, 50000)])
+    hourly_idx = pd.to_datetime(
+        [
+            "2026-12-30 09:15:00+05:30",
+            "2026-12-30 14:15:00+05:30",
+            "2026-12-31 09:15:00+05:30",
+        ]
+    )
+    raw_hourly = pd.DataFrame(
+        {
+            "Open": [150.0, 145.0, 144.0],
+            "High": [162.0, 148.0, 149.8],
+            "Low": [141.0, 142.0, 143.0],
+            "Close": [146.0, 143.4, 148.0],
+            "Volume": [30000, 20000, 50000],
+        },
+        index=hourly_idx,
+    )
+
+    class DummyTicker:
+        def history(self, period=None, interval=None, auto_adjust=False):
+            return raw_hourly
+
+    healed = _heal_daily_with_hourly(DummyTicker(), daily_only_day2)
+    assert len(healed) == 2
+    assert str(healed.index[0].date()) == "2026-12-30"
+    assert float(healed.iloc[0]["High"]) == 162.0
+    assert float(healed.iloc[0]["Low"]) == 141.0
+    assert str(healed.index[1].date()) == "2026-12-31"

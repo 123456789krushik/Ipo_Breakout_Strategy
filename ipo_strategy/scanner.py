@@ -185,7 +185,33 @@ def scan_watchlist(
             )
             continue
 
-        existing = None if recheck else store.get_ipo(symbol)
+        prior_saved = store.get_ipo(symbol)
+        # Guard against transient Yahoo Finance truncation dropping earlier listing days
+        if prior_saved and data.listing_date > prior_saved["listing_date"]:
+            notes = f"Feed truncated (starts {data.listing_date}); keeping saved Day-1 ({prior_saved['listing_date']})"
+            results.append(
+                ScanRow(
+                    symbol=symbol,
+                    resolved_symbol=prior_saved["resolved_symbol"],
+                    exchange=prior_saved["exchange"],
+                    listing_date=prior_saved["listing_date"],
+                    days_since_listing=int(prior_saved.get("days_since_listing", 0)),
+                    consolidation_days=int(prior_saved.get("consolidation_days", 0)),
+                    d1_high=round(float(prior_saved["d1_high"]), 2),
+                    d1_low=round(float(prior_saved["d1_low"]), 2),
+                    ltp=round(float(data.daily_df.iloc[-1]["Close"]), 2),
+                    state=prior_saved["state"],
+                    entry_price=round(float(prior_saved.get("entry_price", 0.0)), 2),
+                    stop_loss=round(float(prior_saved.get("stop_loss", 0.0)), 2),
+                    target_2r=round(float(prior_saved.get("target_2r", 0.0)), 2),
+                    qty_rem=int(prior_saved.get("qty_rem", 0)),
+                    notes=notes,
+                    actions=[],
+                )
+            )
+            continue
+
+        existing = None if recheck else prior_saved
         if existing:
             ctx = _ctx_from_db(existing)
             notes = existing.get("notes", "")

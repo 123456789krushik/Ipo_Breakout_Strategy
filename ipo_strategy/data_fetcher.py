@@ -88,6 +88,49 @@ def search_indian_tickers(query: str) -> list[str]:
     return list(dict.fromkeys(ns + bo))
 
 
+def _resample_hourly_to_daily(hourly_df: pd.DataFrame) -> pd.DataFrame:
+    """Aggregate normalized 1h IST bars into daily OHLCV candles."""
+    if hourly_df is None or hourly_df.empty:
+        return pd.DataFrame()
+    grouped = hourly_df.groupby(hourly_df.index.normalize()).agg(
+        {
+            "Open": "first",
+            "High": "max",
+            "Low": "min",
+            "Close": "last",
+            "Volume": "sum",
+        }
+    )
+    grouped = grouped.dropna(subset=["Open", "High", "Low", "Close"]).sort_index()
+    grouped["Volume"] = grouped["Volume"].fillna(0).astype(int)
+    return grouped
+
+
+def _heal_daily_with_hourly(ticker: yf.Ticker, daily_df: pd.DataFrame) -> pd.DataFrame:
+    """Fill missing recent daily candles (common on Yahoo 1d for new IPOs mid-session) using 1h bars."""
+    if len(daily_df) > 60:
+        return daily_df
+    try:
+        raw_hourly = ticker.history(period="3mo", interval="1h", auto_adjust=False)
+        norm_hourly = _normalize_ohlcv(raw_hourly)
+        hourly_daily = _resample_hourly_to_daily(norm_hourly)
+    except Exception:
+        return daily_df
+
+    if hourly_daily.empty:
+        return daily_df
+    if daily_df.empty:
+        return hourly_daily
+
+    existing_dates = set(daily_df.index.normalize())
+    missing_rows = hourly_daily[~hourly_daily.index.normalize().isin(existing_dates)]
+    if missing_rows.empty:
+        return daily_df
+
+    merged = pd.concat([daily_df, missing_rows]).sort_index()
+    return merged
+
+
 def fetch_ipo_data(
     symbol: str,
     period: str = "1y",
@@ -124,6 +167,7 @@ def fetch_ipo_data(
             ticker = yf.Ticker(candidate)
             raw_daily = ticker.history(period=period, interval="1d", auto_adjust=False)
             daily_df = _normalize_ohlcv(raw_daily)
+            daily_df = _heal_daily_with_hourly(ticker, daily_df)
             if daily_df.empty:
                 continue
 
