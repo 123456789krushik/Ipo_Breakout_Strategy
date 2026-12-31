@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSE/BSE IPO Day-1 Breakout Studio</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #12192e;
+      --surface-2: #18223d;
+      --border: #263354;
+      --text: #e6ecf8;
+      --muted: #8b9bb8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .brand small { color: var(--muted); font-size: 12px; display: block; }
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    button, .btn-link {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    button:hover, .btn-link:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.success { background: var(--green); border-color: var(--green); color: #052e16; }
+    button.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 1060px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input, .field select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      width: 100%;
+    }
+    .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12.5px; color: var(--muted); margin-top: 4px;
+    }
+    .add-row { display: grid; grid-template-columns: 1fr 68px auto; gap: 8px; margin-bottom: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chip span.name { cursor: pointer; }
+    .chip span.name:hover { color: var(--accent); }
+    .chip button.rm {
+      border: none; background: transparent; color: var(--muted);
+      padding: 0 2px; font-size: 14px; line-height: 1;
+    }
+    .chip button.rm:hover { color: var(--red); }
+
+    .main-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 780px) {
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); }
+    .kpi .val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .kpi .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .tab-btn { background: transparent; border-color: transparent; color: var(--muted); }
+    .tab-btn.active { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    tbody tr:hover { background: rgba(59, 130, 246, 0.06); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .st-IN_POSITION, .st-TRAILING_2R { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .st-WATCHING { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .st-CLOSED { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; }
+    .st-SKIPPED, .st-DATA_ERROR { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+    .consol-pill {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      background: rgba(245, 158, 11, 0.15); color: #fbbf24;
+      font-size: 11.5px; font-weight: 600;
+    }
+    .range-bar {
+      width: 110px; height: 7px; background: var(--bg);
+      border-radius: 999px; position: relative; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .range-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--green)); }
+    .pos-text { color: var(--green); }
+    .neg-text { color: var(--red); }
+    .muted { color: var(--muted); }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: var(--surface-2); border: 1px solid var(--accent);
+      padding: 10px 16px; border-radius: 10px; font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      display: none; z-index: 50;
+    }
+    .chart-header {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; margin-bottom: 10px;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+    .legend span i {
+      display: inline-block; width: 10px; height: 3px;
+      vertical-align: middle; margin-right: 5px;
+    }
+    #chartBox {
+      width: 100%;
+      min-height: 290px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      position: relative;
+    }
+    #chartTooltip {
+      position: absolute; top: 10px; left: 14px;
+      font-size: 12px; color: var(--text);
+      background: rgba(18, 25, 46, 0.9);
+      padding: 4px 10px; border-radius: 6px;
+      border: 1px solid var(--border); pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">NSE · BSE</div>
+      <div>
+        <h1>IPO Day-1 Breakout Studio</h1>
+        <small>Consolidation &amp; Listing-Day High Breakout · SL at Day-1 Low · Target Open Min 1:2</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="checkbox-row" style="margin:0;">
+        <input type="checkbox" id="autoRefresh" />
+        Auto-Scan (60s)
+      </label>
+      <button class="primary" id="btnScan" onclick="runScan()">Scan Watchlist</button>
+      <button class="success" id="btnBacktest" onclick="runBacktest()">Run Backtest</button>
+      <button class="danger" id="btnReset" onclick="resetState()">Reset DB</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <aside class="sidebar">
+      <div class="card">
+        <h2>Watchlist (Name or Ticker)</h2>
+        <div class="add-row">
+          <input id="newSymbol" placeholder="e.g. ATOMBERG or Swiggy" onkeydown="if(event.key==='Enter')addSymbol()" />
+          <input id="newLot" type="number" min="1" value="1" title="Lot size (1 for mainboard, >1 for SME)" />
+          <button class="primary" onclick="addSymbol()">+ Add</button>
+        </div>
+        <div class="chips" id="watchlistChips"></div>
+      </div>
+
+      <div class="card">
+        <h2>Strategy Parameters</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label>Sizing Mode</label>
+            <select id="sizingMode">
+              <option value="fixed_risk" selected>Fixed Risk (₹)</option>
+              <option value="fixed_capital">Fixed Capital (₹)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>1:2 Exit Mode</label>
+            <select id="exitMode">
+              <option value="partial_pct" selected>Book Partial %</option>
+              <option value="recover_capital">Recover Capital (Free Profit)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Risk / Trade (₹)</label>
+            <input id="riskInr" type="number" value="2000" min="100" step="100" />
+          </div>
+          <div class="field">
+            <label>Max Capital (₹)</label>
+            <input id="maxCapInr" type="number" value="50000" min="1000" step="1000" />
+          </div>
+          <div class="field">
+            <label>Min Days Listed</label>
+            <input id="minDays" type="number" value="2" min="2" max="45" />
+          </div>
+          <div class="field">
+            <label>Max Days Window</label>
+            <input id="maxDays" type="number" value="45" min="5" max="120" />
+          </div>
+          <div class="field">
+            <label>Min Consol Days</label>
+            <input id="minConsol" type="number" value="0" min="0" max="20" />
+          </div>
+          <div class="field">
+            <label>Book at 1:2 (%)</label>
+            <input id="partial2r" type="number" value="50" min="0" max="100" step="10" />
+          </div>
+          <div class="field">
+            <label>Trailing Method</label>
+            <select id="trailMethod">
+              <option value="ema_low" selected>EMA 10 (Low)</option>
+              <option value="prev_low">Previous Day Low</option>
+              <option value="atr">ATR Trail (2x)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Backtest Period</label>
+            <select id="btPeriod">
+              <option value="3mo">3 Months</option>
+              <option value="6mo">6 Months</option>
+              <option value="1y" selected>1 Year</option>
+              <option value="max">Max Available</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Max D1 Range (%)</label>
+            <input id="maxSlPct" type="number" value="20" min="5" max="50" />
+          </div>
+          <div class="field">
+            <label>Max Gap-Up (%)</label>
+            <input id="maxGapPct" type="number" value="4" min="0" max="20" step="0.5" />
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="recheckFlag" checked />
+          Re-evaluate history from Day 1 on Scan
+        </label>
+      </div>
+    </aside>
+
+    <main class="main-col">
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">Active Trades</div>
+          <div class="val" id="kpiActive">0</div>
+          <div class="sub" id="kpiActiveSub">IN_POSITION / TRAILING_2R</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Watching / Consolidating</div>
+          <div class="val" id="kpiWatching">0</div>
+          <div class="sub" id="kpiConsolSub">0 with 2d+ base in D1 range</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Backtest Win Rate</div>
+          <div class="val" id="kpiWinRate">—</div>
+          <div class="sub" id="kpiPfSub">Run backtest to evaluate</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Backtest Net P&amp;L</div>
+          <div class="val" id="kpiNetPnl">—</div>
+          <div class="sub" id="kpiDdSub">After ~0.22% CNC STT/charges</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('scanTab', this)">Live Scanner &amp; Positions</button>
+          <button class="tab-btn" onclick="switchTab('btTab', this)">Backtest Report</button>
+          <button class="tab-btn" onclick="switchTab('eventsTab', this)">Trade Events</button>
+        </div>
+
+        <div id="scanTab" class="tab-panel active">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Listed</th>
+                  <th class="num">Days</th>
+                  <th>Consol</th>
+                  <th class="num">D1 Low – High</th>
+                  <th class="num">LTP</th>
+                  <th>D1 Range</th>
+                  <th>State</th>
+                  <th class="num">Entry</th>
+                  <th class="num">SL</th>
+                  <th class="num">Min 1:2</th>
+                  <th class="num">Qty</th>
+                  <th>Notes</th>
+                  <th>Chart</th>
+                </tr>
+              </thead>
+              <tbody id="scanBody">
+                <tr><td colspan="14" class="muted">Loading watchlist status...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="btTab" class="tab-panel">
+          <div id="btMeta" class="muted" style="font-size:13px; margin: 8px 0 12px;">
+            Click <b>Run Backtest</b> to simulate the strategy on your watchlist using yfinance historical candles.
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Listed</th>
+                  <th>Consol</th>
+                  <th class="num">D1 High</th>
+                  <th class="num">D1 Low</th>
+                  <th class="num">Entry</th>
+                  <th class="num">Final SL</th>
+                  <th class="num">Min 1:2</th>
+                  <th class="num">Exit</th>
+                  <th class="num">Qty</th>
+                  <th class="num">R</th>
+                  <th class="num">Net P&amp;L (₹)</th>
+                  <th>Reason</th>
+                </tr>
+              </thead>
+              <tbody id="btBody"></tbody>
+            </table>
+          </div>
+          <div id="btSkipped" style="margin-top:12px; font-size:12.5px;" class="muted"></div>
+        </div>
+
+        <div id="eventsTab" class="tab-panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time (IST)</th>
+                  <th>Event</th>
+                  <th>Symbol</th>
+                  <th class="num">Price (₹)</th>
+                  <th class="num">Qty</th>
+                  <th class="num">SL (₹)</th>
+                  <th class="num">R</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="eventsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="chart-header">
+          <div>
+            <h2 style="margin:0;" id="chartTitle">IPO Candlestick Inspector (Click any stock's Chart button)</h2>
+          </div>
+          <div class="legend">
+            <span><i style="background:#10b981"></i>D1 High (Breakout)</span>
+            <span><i style="background:#ef4444"></i>D1 Low / SL</span>
+            <span><i style="background:#3b82f6"></i>Entry</span>
+            <span><i style="background:#f59e0b"></i>Min 1:2 Target</span>
+          </div>
+        </div>
+        <div id="chartBox">
+          <div id="chartTooltip">Select a stock to inspect its IPO Day-1 candle and consolidation.</div>
+          <svg id="candleSvg" viewBox="0 0 920 260" width="100%" height="260"></svg>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let autoTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function getParams() {
+      return {
+        sizing_mode: document.getElementById("sizingMode").value,
+        risk_per_trade_inr: parseFloat(document.getElementById("riskInr").value) || 2000,
+        max_capital_per_trade_inr: parseFloat(document.getElementById("maxCapInr").value) || 50000,
+        min_days_since_listing: parseInt(document.getElementById("minDays").value, 10) || 2,
+        max_days_since_listing: parseInt(document.getElementById("maxDays").value, 10) || 45,
+        min_consolidation_days: parseInt(document.getElementById("minConsol").value, 10) || 0,
+        exit_mode_at_2r: document.getElementById("exitMode").value,
+        partial_exit_at_2r: (parseFloat(document.getElementById("partial2r").value) || 0) / 100.0,
+        trail_method: document.getElementById("trailMethod").value,
+        max_sl_pct: (parseFloat(document.getElementById("maxSlPct").value) || 20) / 100.0,
+        max_gap_up_pct: (parseFloat(document.getElementById("maxGapPct").value) || 4) / 100.0,
+      };
+    }
+
+    async function loadWatchlist() {
+      const res = await fetch("/api/watchlist");
+      const data = await res.json();
+      const box = document.getElementById("watchlistChips");
+      box.innerHTML = "";
+      data.items.forEach(item => {
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        const lotTxt = item.lot_size > 1 ? ` (Lot ${item.lot_size})` : "";
+        chip.innerHTML = `<span class="name" onclick="loadChart('${item.symbol}')">${item.symbol}${lotTxt}</span>
+                          <button class="rm" title="Remove" onclick="removeSymbol('${item.symbol}')">&times;</button>`;
+        box.appendChild(chip);
+      });
+    }
+
+    async function addSymbol() {
+      const sym = document.getElementById("newSymbol").value.trim();
+      const lot = parseInt(document.getElementById("newLot").value, 10) || 1;
+      if (!sym) return;
+      const res = await fetch("/api/watchlist", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ symbol: sym, lot_size: lot }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        showToast(err.detail || "Failed to add symbol");
+        return;
+      }
+      document.getElementById("newSymbol").value = "";
+      await loadWatchlist();
+      showToast(`Added ${sym.toUpperCase()} to watchlist`);
+    }
+
+    async function removeSymbol(sym) {
+      await fetch(`/api/watchlist/${encodeURIComponent(sym)}`, { method: "DELETE" });
+      await loadWatchlist();
+      showToast(`Removed ${sym}`);
+    }
+
+    function renderScanRows(rows, events) {
+      const body = document.getElementById("scanBody");
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="14" class="muted">No stocks scanned yet. Click <b>Scan Watchlist</b>.</td></tr>`;
+      } else {
+        body.innerHTML = rows.map(r => {
+          const d1Low = Number(r.d1_low || 0);
+          const d1High = Number(r.d1_high || 0);
+          const ltp = Number(r.ltp ?? r.last_price ?? 0);
+          const pct = d1High > d1Low ? Math.max(0, Math.min(100, ((ltp - d1Low) / (d1High - d1Low)) * 100)) : 0;
+          const sym = r.resolved_symbol || r.symbol;
+          const days = r.days_since_listing ?? 0;
+          const consol = r.consolidation_days ?? 0;
+          const qty = r.qty_rem ?? 0;
+          return `<tr>
+            <td><b>${sym}</b></td>
+            <td class="muted">${r.listing_date || "-"}</td>
+            <td class="num">${days}</td>
+            <td>${consol > 0 ? `<span class="consol-pill">${consol}d</span>` : `<span class="muted">0d</span>`}</td>
+            <td class="num">${d1Low.toFixed(2)} – ${d1High.toFixed(2)}</td>
+            <td class="num"><b>₹${ltp.toFixed(2)}</b></td>
+            <td><div class="range-bar" title="${pct.toFixed(0)}% of Day-1 range"><div class="range-fill" style="width:${pct.toFixed(0)}%"></div></div></td>
+            <td><span class="badge st-${r.state}">${r.state}</span></td>
+            <td class="num">${Number(r.entry_price || 0).toFixed(2)}</td>
+            <td class="num">${Number(r.stop_loss || 0).toFixed(2)}</td>
+            <td class="num">${Number(r.target_2r || 0).toFixed(2)}</td>
+            <td class="num">${qty}</td>
+            <td class="muted" style="white-space:normal; min-width:190px;">${r.notes || ""}</td>
+            <td><button onclick="loadChart('${r.symbol}')">Chart</button></td>
+          </tr>`;
+        }).join("");
+      }
+
+      const active = rows.filter(r => r.state === "IN_POSITION" || r.state === "TRAILING_2R").length;
+      const watching = rows.filter(r => r.state === "WATCHING").length;
+      const consol2 = rows.filter(r => r.state === "WATCHING" && (r.consolidation_days || 0) >= 2).length;
+      document.getElementById("kpiActive").textContent = active;
+      document.getElementById("kpiWatching").textContent = watching;
+      document.getElementById("kpiConsolSub").textContent = `${consol2} consolidating 2d+ in D1 range`;
+
+      renderEvents(events || []);
+    }
+
+    function renderEvents(events) {
+      const body = document.getElementById("eventsBody");
+      if (!events.length) {
+        body.innerHTML = `<tr><td colspan="8" class="muted">No trade events logged yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = events.map(e => `<tr>
+        <td class="muted">${e.created_at}</td>
+        <td><b>${e.event_type}</b></td>
+        <td>${e.symbol}</td>
+        <td class="num">₹${Number(e.price).toFixed(2)}</td>
+        <td class="num">${e.qty}</td>
+        <td class="num">₹${Number(e.stop_loss).toFixed(2)}</td>
+        <td class="num">${Number(e.r_multiple).toFixed(2)}R</td>
+        <td class="muted" style="white-space:normal;">${e.details}</td>
+      </tr>`).join("");
+    }
+
+    async function loadStatus() {
+      const res = await fetch("/api/status");
+      const data = await res.json();
+      renderScanRows(data.ipos || [], data.events || []);
+      if (data.ipos && data.ipos.length) {
+        loadChart(data.ipos[0].symbol);
+      }
+    }
+
+    async function runScan() {
+      const btn = document.getElementById("btnScan");
+      btn.disabled = true;
+      btn.textContent = "Scanning...";
+      try {
+        const payload = {
+          ...getParams(),
+          recheck: document.getElementById("recheckFlag").checked,
+          replay_history: true,
+        };
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Scan failed");
+        renderScanRows(data.rows, data.events);
+        if (data.rows.length) loadChart(data.rows[0].symbol);
+        showToast(`Scanned ${data.rows.length} IPO stocks`);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Scan Watchlist";
+      }
+    }
+
+    async function runBacktest() {
+      const btn = document.getElementById("btnBacktest");
+      btn.disabled = true;
+      btn.textContent = "Running...";
+      try {
+        const payload = {
+          ...getParams(),
+          period: document.getElementById("btPeriod").value,
+          save_report: true,
+        };
+        const res = await fetch("/api/backtest", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload),
+        });
+        const r = await res.json();
+        if (!res.ok) throw new Error(r.detail || "Backtest failed");
+
+        document.getElementById("kpiWinRate").textContent = `${r.win_rate_pct.toFixed(1)}%`;
+        document.getElementById("kpiPfSub").textContent = `PF: ${r.profit_factor.toFixed(2)} · Avg: ${r.avg_r_multiple.toFixed(2)}R (${r.trades_taken} trades)`;
+        const pnlEl = document.getElementById("kpiNetPnl");
+        pnlEl.textContent = `₹${r.net_pnl_inr.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+        pnlEl.className = `val ${r.net_pnl_inr >= 0 ? "pos-text" : "neg-text"}`;
+        document.getElementById("kpiDdSub").textContent = `Max Drawdown: ₹${r.max_drawdown_inr.toLocaleString("en-IN")}`;
+
+        const dl = r.report_csv_name
+          ? `<a class="btn-link" href="/api/reports/${encodeURIComponent(r.report_csv_name)}" style="margin-left:10px;">Download CSV</a>`
+          : "";
+        document.getElementById("btMeta").innerHTML =
+          `Tickers: <b>${r.total_tickers}</b> · Trades: <b>${r.trades_taken}</b> (Open MTM: ${r.open_mtm_count}) · ` +
+          `Gross: <b>₹${r.gross_pnl_inr.toLocaleString("en-IN")}</b> · Net: <b>₹${r.net_pnl_inr.toLocaleString("en-IN")}</b> ${dl}`;
+
+        const btBody = document.getElementById("btBody");
+        btBody.innerHTML = (r.trades || []).map(t => `<tr>
+          <td><b>${t.resolved_symbol}</b></td>
+          <td class="muted">${t.listing_date}</td>
+          <td><span class="consol-pill">${t.consolidation_days}d</span></td>
+          <td class="num">${t.d1_high.toFixed(2)}</td>
+          <td class="num">${t.d1_low.toFixed(2)}</td>
+          <td class="num">${t.entry_price.toFixed(2)}</td>
+          <td class="num">${t.final_sl.toFixed(2)}</td>
+          <td class="num">${t.target_2r.toFixed(2)}</td>
+          <td class="num">${t.exit_price.toFixed(2)}</td>
+          <td class="num">${t.qty_total}</td>
+          <td class="num ${t.r_multiple >= 0 ? "pos-text" : "neg-text"}">${t.r_multiple.toFixed(2)}R</td>
+          <td class="num ${t.net_pnl_inr >= 0 ? "pos-text" : "neg-text"}">₹${t.net_pnl_inr.toLocaleString("en-IN")}</td>
+          <td class="muted">${t.exit_reason}</td>
+        </tr>`).join("") || `<tr><td colspan="13" class="muted">No trades triggered with current filters.</td></tr>`;
+
+        document.getElementById("btSkipped").innerHTML = (r.skipped || []).length
+          ? `<b>Skipped / Untriggered:</b> ` + r.skipped.map(s => `${s.symbol} (${s.reason})`).join(" · ")
+          : "";
+
+        switchTab("btTab", document.querySelectorAll(".tab-btn")[1]);
+        showToast("Backtest completed");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Run Backtest";
+      }
+    }
+
+    async function resetState() {
+      await fetch("/api/reset", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({}),
+      });
+      await loadStatus();
+      showToast("Cleared persisted SQLite positions & events");
+    }
+
+    async function loadChart(symbol) {
+      try {
+        const res = await fetch(`/api/stock/${encodeURIComponent(symbol)}?period=3mo`);
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById("chartTitle").textContent =
+          `${data.resolved_symbol} (${data.exchange}) · Listed ${data.listing_date} · Day-1 Range ₹${data.d1_low.toFixed(2)} – ₹${data.d1_high.toFixed(2)}`;
+        drawCandles(data);
+      } catch (_) {}
+    }
+
+    function drawCandles(data) {
+      const svg = document.getElementById("candleSvg");
+      const candles = (data.candles || []).slice(-45);
+      if (!candles.length) return;
+
+      const W = 920, H = 260, padL = 18, padR = 72, padT = 20, padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const rec = data.state_record || {};
+      const levels = [data.d1_high, data.d1_low];
+      if (rec.entry_price > 0) levels.push(rec.entry_price);
+      if (rec.stop_loss > 0) levels.push(rec.stop_loss);
+      if (rec.target_2r > 0) levels.push(rec.target_2r);
+
+      const minP = Math.min(...candles.map(c => c.low), ...levels) * 0.985;
+      const maxP = Math.max(...candles.map(c => c.high), ...levels) * 1.015;
+      const span = Math.max(maxP - minP, 0.01);
+      const yOf = p => padT + ((maxP - p) / span) * plotH;
+
+      let out = "";
+      const usedLabelY = [];
+      function hLine(price, color, label, dash="4,4") {
+        if (!price || price <= 0) return "";
+        const y = yOf(price);
+        let textY = y + 4;
+        while (usedLabelY.some(prev => Math.abs(prev - textY) < 13)) {
+          textY += 13;
+        }
+        usedLabelY.push(textY);
+        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="1.2" stroke-dasharray="${dash}" />
+                <text x="${W - padR + 6}" y="${textY.toFixed(1)}" fill="${color}" font-size="11" font-weight="600">${label} ${price.toFixed(1)}</text>`;
+      }
+
+      out += hLine(data.d1_high, "#10b981", "D1H");
+      out += hLine(data.d1_low, "#ef4444", "D1L");
+      if (rec.entry_price > 0) out += hLine(rec.entry_price, "#3b82f6", "ENT", "2,2");
+      if (rec.stop_loss > 0) out += hLine(rec.stop_loss, "#f87171", "SL", "2,2");
+      if (rec.target_2r > 0) out += hLine(rec.target_2r, "#f59e0b", "2R", "3,3");
+
+      const step = plotW / candles.length;
+      const bodyW = Math.max(4, Math.min(18, step * 0.6));
+
+      candles.forEach((c, idx) => {
+        const cx = padL + idx * step + step / 2;
+        const isUp = c.close >= c.open;
+        const col = idx === 0 && candles.length < 45 ? "#60a5fa" : (isUp ? "#10b981" : "#ef4444");
+        const yH = yOf(c.high), yL = yOf(c.low), yO = yOf(c.open), yC = yOf(c.close);
+        const top = Math.min(yO, yC);
+        const h = Math.max(2, Math.abs(yO - yC));
+        out += `<g class="c-bar" data-info="${c.date} · O:${c.open} H:${c.high} L:${c.low} C:${c.close} Vol:${c.volume.toLocaleString()}">
+                  <line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.4" />
+                  <rect x="${(cx - bodyW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}" rx="1.5" />
+                </g>`;
+      });
+
+      svg.innerHTML = out;
+      const tip = document.getElementById("chartTooltip");
+      const last = candles[candles.length - 1];
+      tip.textContent = `${last.date} · O:${last.open} H:${last.high} L:${last.low} C:${last.close} Vol:${last.volume.toLocaleString()}`;
+      svg.querySelectorAll(".c-bar").forEach(g => {
+        g.addEventListener("mouseenter", () => { tip.textContent = g.getAttribute("data-info"); });
+      });
+    }
+
+    document.getElementById("autoRefresh").addEventListener("change", e => {
+      if (e.target.checked) {
+        autoTimer = setInterval(runScan, 60000);
+        showToast("Auto-Scan enabled (every 60s)");
+      } else {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        showToast("Auto-Scan disabled");
+      }
+    });
+
+    loadWatchlist();
+    loadStatus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ipo-day1-breakout-studio
+    runtime: python
+    plan: free
+    buildCommand: pip install -r ipo_strategy/requirements.txt
+    startCommand: uvicorn ipo_strategy.web:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: TZ
+        value: Asia/Kolkata
