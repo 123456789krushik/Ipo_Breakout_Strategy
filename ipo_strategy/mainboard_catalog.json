@@ -1,0 +1,1090 @@
+[
+  {
+    "symbol": "GKSL",
+    "company": "Gujarat Kidney & Super Speciality Ltd.",
+    "listing_date": "2025-12-30",
+    "issue_price": "114.00",
+    "issue_size_cr": "250.80",
+    "lot_size": 1
+  },
+  {
+    "symbol": "BHARATCOAL",
+    "company": "Bharat Coking Coal Ltd.",
+    "listing_date": "2026-01-19",
+    "issue_price": "23.00",
+    "issue_size_cr": "1068.78",
+    "lot_size": 1
+  },
+  {
+    "symbol": "AMAGI",
+    "company": "Amagi Media Labs Ltd. (Amagi)",
+    "listing_date": "2026-01-21",
+    "issue_price": "361.00",
+    "issue_size_cr": "1788.62",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SHADOWFAX",
+    "company": "Shadowfax Technologies Ltd. (Shadowfax)",
+    "listing_date": "2026-01-28",
+    "issue_price": "124.00",
+    "issue_size_cr": "1907.27",
+    "lot_size": 1
+  },
+  {
+    "symbol": "AYE",
+    "company": "Aye Finance Ltd.",
+    "listing_date": "2026-02-16",
+    "issue_price": "129.00",
+    "issue_size_cr": "1010.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "FRACTAL",
+    "company": "Fractal Analytics Ltd. (Fractal)",
+    "listing_date": "2026-02-16",
+    "issue_price": "900.00",
+    "issue_size_cr": "2833.90",
+    "lot_size": 1
+  },
+  {
+    "symbol": "GAUDIUMIVF",
+    "company": "Gaudium IVF & Women Health Ltd.",
+    "listing_date": "2026-02-27",
+    "issue_price": "79.00",
+    "issue_size_cr": "165.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SRTL",
+    "company": "Shree Ram Twistex Ltd.",
+    "listing_date": "2026-03-02",
+    "issue_price": "104.00",
+    "issue_size_cr": "110.24",
+    "lot_size": 1
+  },
+  {
+    "symbol": "CLEANMAX",
+    "company": "Clean Max Enviro Energy Solutions Ltd.",
+    "listing_date": "2026-03-02",
+    "issue_price": "1053.00",
+    "issue_size_cr": "3079.88",
+    "lot_size": 1
+  },
+  {
+    "symbol": "PNGSREVA",
+    "company": "PNGS Reva Diamond Jewellery Ltd.",
+    "listing_date": "2026-03-04",
+    "issue_price": "386.00",
+    "issue_size_cr": "379.52",
+    "lot_size": 1
+  },
+  {
+    "symbol": "OMNI",
+    "company": "Omnitech Engineering Ltd.",
+    "listing_date": "2026-03-05",
+    "issue_price": "227.00",
+    "issue_size_cr": "583.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SEDEMAC",
+    "company": "SEDEMAC Mechatronics Ltd. (SEDEMAC)",
+    "listing_date": "2026-03-11",
+    "issue_price": "1352.00",
+    "issue_size_cr": "1087.35",
+    "lot_size": 1
+  },
+  {
+    "symbol": "RSL",
+    "company": "Rajputana Stainless Ltd.",
+    "listing_date": "2026-03-19",
+    "issue_price": "122.00",
+    "issue_size_cr": "254.98",
+    "lot_size": 1
+  },
+  {
+    "symbol": "INNOVISION",
+    "company": "Innovision Ltd.",
+    "listing_date": "2026-03-23",
+    "issue_price": "519.00",
+    "issue_size_cr": "319.25",
+    "lot_size": 1
+  },
+  {
+    "symbol": "GSPCROP",
+    "company": "GSP Crop Science Ltd.",
+    "listing_date": "2026-03-24",
+    "issue_price": "320.00",
+    "issue_size_cr": "400.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "CMPDI",
+    "company": "Central Mine Planning & Design Institute Ltd.",
+    "listing_date": "2026-03-30",
+    "issue_price": "172.00",
+    "issue_size_cr": "1841.45",
+    "lot_size": 1
+  },
+  {
+    "symbol": "AEROPLANE",
+    "company": "Amir Chand Jagdish Kumar (Exports) Ltd.",
+    "listing_date": "2026-04-02",
+    "issue_price": "212.00",
+    "issue_size_cr": "440.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "POWERICA",
+    "company": "Powerica Ltd.",
+    "listing_date": "2026-04-02",
+    "issue_price": "395.00",
+    "issue_size_cr": "1100.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SAIPARENT",
+    "company": "Sai Parenteral's Ltd.",
+    "listing_date": "2026-04-02",
+    "issue_price": "392.00",
+    "issue_size_cr": "408.79",
+    "lot_size": 1
+  },
+  {
+    "symbol": "OMPOWER",
+    "company": "Om Power Transmission Ltd.",
+    "listing_date": "2026-04-17",
+    "issue_price": "175.00",
+    "issue_size_cr": "150.06",
+    "lot_size": 1
+  },
+  {
+    "symbol": "KISSHT",
+    "company": "OnEMI Technology Solutions Ltd. (Kissht)",
+    "listing_date": "2026-05-08",
+    "issue_price": "171.00",
+    "issue_size_cr": "925.92",
+    "lot_size": 1
+  },
+  {
+    "symbol": "CMRGREEN",
+    "company": "CMR Green Technologies Ltd.",
+    "listing_date": "2026-06-10",
+    "issue_price": "192.00",
+    "issue_size_cr": "630.62",
+    "lot_size": 1
+  },
+  {
+    "symbol": "HEXAGON",
+    "company": "Hexagon Nutrition Ltd.",
+    "listing_date": "2026-06-12",
+    "issue_price": "45.00",
+    "issue_size_cr": "138.87",
+    "lot_size": 1
+  },
+  {
+    "symbol": "TURTLEMINT",
+    "company": "Turtlemint Fintech Solutions Ltd. (Turtlemint)",
+    "listing_date": "2026-06-29",
+    "issue_price": "152.00",
+    "issue_size_cr": "882.67",
+    "lot_size": 1
+  },
+  {
+    "symbol": "CORDELIA",
+    "company": "Waterways Leisure Tourism Ltd.",
+    "listing_date": "2026-07-01",
+    "issue_price": "808.00",
+    "issue_size_cr": "585.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "RAMBHAJO",
+    "company": "Advit Jewels Ltd.",
+    "listing_date": "2026-07-01",
+    "issue_price": "138.00",
+    "issue_size_cr": "165.16",
+    "lot_size": 1
+  },
+  {
+    "symbol": "CSM",
+    "company": "CSM Technologies Ltd.",
+    "listing_date": "2026-07-02",
+    "issue_price": "113.00",
+    "issue_size_cr": "145.78",
+    "lot_size": 1
+  },
+  {
+    "symbol": "AASTHA",
+    "company": "Aastha Spintex Ltd.",
+    "listing_date": "2026-07-06",
+    "issue_price": "136.00",
+    "issue_size_cr": "170.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "KNACK",
+    "company": "Knack Packaging Ltd.",
+    "listing_date": "2026-07-08",
+    "issue_price": "170.00",
+    "issue_size_cr": "439.50",
+    "lot_size": 1
+  },
+  {
+    "symbol": "KUSUMGAR",
+    "company": "Kusumgar Ltd.",
+    "listing_date": "2026-07-15",
+    "issue_price": "419.00",
+    "issue_size_cr": "650.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "LASERPOWER",
+    "company": "Laser Power & Infra Ltd.",
+    "listing_date": "2026-07-16",
+    "issue_price": "214.00",
+    "issue_size_cr": "742.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ALPINETEX",
+    "company": "Alpine Texworld Ltd.",
+    "listing_date": "2026-07-21",
+    "issue_price": "105.00",
+    "issue_size_cr": "126.25",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SBIFUNDS",
+    "company": "SBI Funds Management Ltd.",
+    "listing_date": "2026-07-21",
+    "issue_price": "574.00",
+    "issue_size_cr": "9795.32",
+    "lot_size": 1
+  },
+  {
+    "symbol": "CMLL",
+    "company": "Caliber Mining & Logistics Ltd.",
+    "listing_date": "2026-07-24",
+    "issue_price": "424.00",
+    "issue_size_cr": "450.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "LCL",
+    "company": "Lohia Corp Ltd.",
+    "listing_date": "2026-07-30",
+    "issue_price": "425.00",
+    "issue_size_cr": "1101.28",
+    "lot_size": 1
+  },
+  {
+    "symbol": "INDOMIM",
+    "company": "Indo-MIM Ltd.",
+    "listing_date": "2026-07-30",
+    "issue_price": "485.00",
+    "issue_size_cr": "3812.11",
+    "lot_size": 1
+  },
+  {
+    "symbol": "XTRANET",
+    "company": "Xtranet Technologies Ltd.",
+    "listing_date": "2026-07-30",
+    "issue_price": "127.00",
+    "issue_size_cr": "166.80",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MANIPALHOS",
+    "company": "Manipal Health Enterprises Ltd.",
+    "listing_date": "2026-08-05",
+    "issue_price": "590.00",
+    "issue_size_cr": "9275.22",
+    "lot_size": 1
+  },
+  {
+    "symbol": "JNPR",
+    "company": "Juniper Green Energy Ltd.",
+    "listing_date": "2026-08-06",
+    "issue_price": "225.00",
+    "issue_size_cr": "1800.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MVELECTRO",
+    "company": "MV Electrosystems Ltd.",
+    "listing_date": "2026-08-06",
+    "issue_price": "425.00",
+    "issue_size_cr": "290.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ARDEE",
+    "company": "Ardee Industries Ltd.",
+    "listing_date": "2026-08-12",
+    "issue_price": "53.00",
+    "issue_size_cr": "425.87",
+    "lot_size": 1
+  },
+  {
+    "symbol": "TECHNOCRAF",
+    "company": "Technocraft Ventures Ltd.",
+    "listing_date": "2026-08-14",
+    "issue_price": "212.00",
+    "issue_size_cr": "251.88",
+    "lot_size": 1
+  },
+  {
+    "symbol": "LEAPIND",
+    "company": "LEAP India Ltd. (LEAP)",
+    "listing_date": "2026-08-14",
+    "issue_price": "159.00",
+    "issue_size_cr": "2480.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MOLBIO",
+    "company": "Molbio Diagnostics Ltd.",
+    "listing_date": "2026-08-17",
+    "issue_price": "807.00",
+    "issue_size_cr": "939.70",
+    "lot_size": 1
+  },
+  {
+    "symbol": "DHOOTTRANS",
+    "company": "Dhoot Transmission Ltd.",
+    "listing_date": "2026-08-17",
+    "issue_price": "871.00",
+    "issue_size_cr": "3066.89",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MILKYMIST",
+    "company": "Milky Mist Dairy Food Ltd.",
+    "listing_date": "2026-08-18",
+    "issue_price": "140.00",
+    "issue_size_cr": "1553.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SHIPROCKET",
+    "company": "Shiprocket Ltd. (Shiprocket)",
+    "listing_date": "2026-08-19",
+    "issue_price": "97.00",
+    "issue_size_cr": "1617.48",
+    "lot_size": 1
+  },
+  {
+    "symbol": "BLEL",
+    "company": "Behari Lal Engineering Ltd.",
+    "listing_date": "2026-08-19",
+    "issue_price": "285.00",
+    "issue_size_cr": "301.62",
+    "lot_size": 1
+  },
+  {
+    "symbol": "LALITHAA",
+    "company": "Lalithaa Jewellery Mart Ltd.",
+    "listing_date": "2026-08-24",
+    "issue_price": "201.00",
+    "issue_size_cr": "1700.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "HORIZONIND",
+    "company": "Horizon Industrial Parks Ltd.",
+    "listing_date": "2026-08-24",
+    "issue_price": "60.00",
+    "issue_size_cr": "2600.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SUNSHINE",
+    "company": "Sunshine Pictures Ltd.",
+    "listing_date": "2026-08-25",
+    "issue_price": "360.00",
+    "issue_size_cr": "282.14",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SHANKESH",
+    "company": "Shankesh Jewellers Ltd.",
+    "listing_date": "2026-08-25",
+    "issue_price": "93.00",
+    "issue_size_cr": "367.18",
+    "lot_size": 1
+  },
+  {
+    "symbol": "GAJA",
+    "company": "Gaja Alternative Asset Management Ltd.",
+    "listing_date": "2026-08-26",
+    "issue_price": "160.00",
+    "issue_size_cr": "550.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "TEMPSENS",
+    "company": "Tempsens Instruments (India) Ltd.",
+    "listing_date": "2026-08-28",
+    "issue_price": "300.00",
+    "issue_size_cr": "650.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "AUGMONT",
+    "company": "Augmont Enterprises Ltd.",
+    "listing_date": "2026-08-31",
+    "issue_price": "788.00",
+    "issue_size_cr": "825.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SKYWAYS",
+    "company": "Skyways Air Services Ltd.",
+    "listing_date": "2026-09-01",
+    "issue_price": "138.00",
+    "issue_size_cr": "582.80",
+    "lot_size": 1
+  },
+  {
+    "symbol": "HTEL",
+    "company": "Hy-Tech Engineers Ltd.",
+    "listing_date": "2026-09-01",
+    "issue_price": "53.00",
+    "issue_size_cr": "135.73",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SYMBIOTEC",
+    "company": "Symbiotec Pharmalab Ltd.",
+    "listing_date": "2026-09-01",
+    "issue_price": "988.00",
+    "issue_size_cr": "1757.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ANNU",
+    "company": "Annu Projects Ltd.",
+    "listing_date": "2026-09-02",
+    "issue_price": "99.00",
+    "issue_size_cr": "175.06",
+    "lot_size": 1
+  },
+  {
+    "symbol": "LUMINO",
+    "company": "Lumino Industries Ltd.",
+    "listing_date": "2026-09-03",
+    "issue_price": "82.00",
+    "issue_size_cr": "700.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ESDS",
+    "company": "ESDS Software Solution Ltd.",
+    "listing_date": "2026-09-04",
+    "issue_price": "429.00",
+    "issue_size_cr": "720.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "PRIORITY",
+    "company": "Priority Jewels Ltd.",
+    "listing_date": "2026-09-04",
+    "issue_price": "200.00",
+    "issue_size_cr": "91.50",
+    "lot_size": 1
+  },
+  {
+    "symbol": "PERNIASPOP",
+    "company": "Purple Style Labs Ltd. (PURPLE)",
+    "listing_date": "2026-09-07",
+    "issue_price": "575.00",
+    "issue_size_cr": "680.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MOMSBELIEF",
+    "company": "Rays of Belief Ltd.",
+    "listing_date": "2026-09-08",
+    "issue_price": "239.00",
+    "issue_size_cr": "125.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "DEEPA",
+    "company": "Deepa Jewellers Ltd.",
+    "listing_date": "2026-09-08",
+    "issue_price": "177.00",
+    "issue_size_cr": "459.72",
+    "lot_size": 1
+  },
+  {
+    "symbol": "PRANAV",
+    "company": "Pranav Constructions Ltd.",
+    "listing_date": "2026-09-15",
+    "issue_price": "124.00",
+    "issue_size_cr": "351.03",
+    "lot_size": 1
+  },
+  {
+    "symbol": "GLASSWALL",
+    "company": "Glass Wall Systems (India) Ltd.",
+    "listing_date": "2026-09-16",
+    "issue_price": "182.00",
+    "issue_size_cr": "427.89",
+    "lot_size": 1
+  },
+  {
+    "symbol": "PRASOLCHEM",
+    "company": "Prasol Chemicals Ltd.",
+    "listing_date": "2026-09-16",
+    "issue_price": "676.00",
+    "issue_size_cr": "500.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "KANOHAR",
+    "company": "Kanohar Electricals Ltd.",
+    "listing_date": "2026-09-16",
+    "issue_price": "632.00",
+    "issue_size_cr": "1055.74",
+    "lot_size": 1
+  },
+  {
+    "symbol": "KARAMTARA",
+    "company": "Karamtara Engineering Ltd.",
+    "listing_date": "2026-09-17",
+    "issue_price": "254.00",
+    "issue_size_cr": "875.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "LCCPROJECT",
+    "company": "LCC Projects Ltd.",
+    "listing_date": "2026-09-17",
+    "issue_price": "146.00",
+    "issue_size_cr": "427.14",
+    "lot_size": 1
+  },
+  {
+    "symbol": "STEAMHOUSE",
+    "company": "Steamhouse India Ltd.",
+    "listing_date": "2026-09-17",
+    "issue_price": "81.00",
+    "issue_size_cr": "414.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MPIMANIPAL",
+    "company": "Manipal Payment & Identity Solutions Ltd.",
+    "listing_date": "2026-09-17",
+    "issue_price": "339.00",
+    "issue_size_cr": "805.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ARCIL",
+    "company": "Asset Reconstruction Co.(India) Ltd.",
+    "listing_date": "2026-09-17",
+    "issue_price": "139.00",
+    "issue_size_cr": "732.97",
+    "lot_size": 1
+  },
+  {
+    "symbol": "RENTOMOJO",
+    "company": "Rentomojo Ltd. (Rentomojo)",
+    "listing_date": "2026-09-17",
+    "issue_price": "404.00",
+    "issue_size_cr": "1255.57",
+    "lot_size": 1
+  },
+  {
+    "symbol": "VEEGALAND",
+    "company": "Veegaland Developers Ltd.",
+    "listing_date": "2026-09-18",
+    "issue_price": "140.00",
+    "issue_size_cr": "210.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MANIKA",
+    "company": "Manika Plastech Ltd.",
+    "listing_date": "2026-09-21",
+    "issue_price": "43.00",
+    "issue_size_cr": "125.50",
+    "lot_size": 1
+  },
+  {
+    "symbol": "HEROMOTORS",
+    "company": "Hero Motors Ltd.",
+    "listing_date": "2026-09-23",
+    "issue_price": "84.00",
+    "issue_size_cr": "1000.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "JSIPL",
+    "company": "Jindal Supreme (India) Ltd.",
+    "listing_date": "2026-09-23",
+    "issue_price": "93.00",
+    "issue_size_cr": "124.88",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SSRETAIL",
+    "company": "SS Retail Ltd.",
+    "listing_date": "2026-09-23",
+    "issue_price": "424.00",
+    "issue_size_cr": "500.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SONA",
+    "company": "Sonaselection India Ltd.",
+    "listing_date": "2026-09-24",
+    "issue_price": "99.00",
+    "issue_size_cr": "141.57",
+    "lot_size": 1
+  },
+  {
+    "symbol": "544937.BO",
+    "company": "National Stock Exchange of India Ltd. (NSE)",
+    "listing_date": "2026-09-24",
+    "issue_price": "1785.00",
+    "issue_size_cr": "22562.71",
+    "lot_size": 1
+  },
+  {
+    "symbol": "VARMORA",
+    "company": "Varmora Granito Ltd.",
+    "listing_date": "2026-09-29",
+    "issue_price": "148.00",
+    "issue_size_cr": "708.02",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ARMEE",
+    "company": "ArMee Infotech Ltd.",
+    "listing_date": "2026-09-30",
+    "issue_price": "375.00",
+    "issue_size_cr": "300.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SWASTIKAIN",
+    "company": "Swastika Infra Ltd.",
+    "listing_date": "2026-09-30",
+    "issue_price": "185.00",
+    "issue_size_cr": "160.87",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ELEVATE",
+    "company": "Elevate Campuses Ltd.",
+    "listing_date": "2026-09-30",
+    "issue_price": "362.00",
+    "issue_size_cr": "2100.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ADROITIND",
+    "company": "Adroit Industries (India) Ltd.",
+    "listing_date": "2026-09-30",
+    "issue_price": "134.00",
+    "issue_size_cr": "150.71",
+    "lot_size": 1
+  },
+  {
+    "symbol": "AONESTEELS",
+    "company": "A-One Steels India Ltd.",
+    "listing_date": "2026-10-01",
+    "issue_price": "405.00",
+    "issue_size_cr": "405.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MONEYVIEW",
+    "company": "Moneyview Ltd. (Moneyview)",
+    "listing_date": "2026-10-01",
+    "issue_price": "34.00",
+    "issue_size_cr": "1091.68",
+    "lot_size": 1
+  },
+  {
+    "symbol": "RUNWALENTR",
+    "company": "Runwal Enterprises Ltd.",
+    "listing_date": "2026-10-05",
+    "issue_price": "305.00",
+    "issue_size_cr": "500.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "GERMAN",
+    "company": "German Green Steel & Power Ltd.",
+    "listing_date": "2026-10-05",
+    "issue_price": "139.00",
+    "issue_size_cr": "303.90",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ORIENTCABL",
+    "company": "Orient Cables (India) Ltd.",
+    "listing_date": "2026-10-05",
+    "issue_price": "272.00",
+    "issue_size_cr": "552.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ACEVECTOR",
+    "company": "Acevector Ltd. (Snapdeal)",
+    "listing_date": "2026-10-05",
+    "issue_price": "32.00",
+    "issue_size_cr": "420.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SHAHINVEST",
+    "company": "Shah Investor's Home Ltd.",
+    "listing_date": "2026-10-06",
+    "issue_price": "167.00",
+    "issue_size_cr": "90.17",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SRIT",
+    "company": "SRIT India Ltd.",
+    "listing_date": "2026-10-06",
+    "issue_price": "130.00",
+    "issue_size_cr": "218.40",
+    "lot_size": 1
+  },
+  {
+    "symbol": "VNL",
+    "company": "Vishal Nirmiti Ltd.",
+    "listing_date": "2026-10-08",
+    "issue_price": "220.00",
+    "issue_size_cr": "178.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "NITYAS",
+    "company": "Nityas Gems & Jewellery Ltd.",
+    "listing_date": "2026-10-08",
+    "issue_price": "75.00",
+    "issue_size_cr": "108.35",
+    "lot_size": 1
+  },
+  {
+    "symbol": "HDFIRE",
+    "company": "HD Fire Protect Ltd.",
+    "listing_date": "2026-10-21",
+    "issue_price": "271.00",
+    "issue_size_cr": "712.13",
+    "lot_size": 1
+  },
+  {
+    "symbol": "FUSIONCX",
+    "company": "Fusion CX Ltd.",
+    "listing_date": "2026-10-22",
+    "issue_price": "289.00",
+    "issue_size_cr": "702.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SMT",
+    "company": "Sahajanand Medical Technologies Ltd.",
+    "listing_date": "2026-10-23",
+    "issue_price": "344.00",
+    "issue_size_cr": "475.48",
+    "lot_size": 1
+  },
+  {
+    "symbol": "BONFIG",
+    "company": "Bonfiglioli Transmissions Ltd.",
+    "listing_date": "2026-10-23",
+    "issue_price": "586.00",
+    "issue_size_cr": "2533.67",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ZETWERK",
+    "company": "Zetwerk Manufacturing Businesses Ltd. (Zetwerk)",
+    "listing_date": "2026-10-23",
+    "issue_price": "151.00",
+    "issue_size_cr": "5012.33",
+    "lot_size": 1
+  },
+  {
+    "symbol": "TONBO",
+    "company": "Tonbo Imaging India Ltd. (TONBO)",
+    "listing_date": "2026-10-23",
+    "issue_price": "700.00",
+    "issue_size_cr": "852.09",
+    "lot_size": 1
+  },
+  {
+    "symbol": "PARASHLTH",
+    "company": "Paras Healthcare Ltd.",
+    "listing_date": "2026-10-28",
+    "issue_price": "693.00",
+    "issue_size_cr": "1450.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "JPL",
+    "company": "Jio Platforms Ltd.",
+    "listing_date": "2026-10-28",
+    "issue_price": "1119.00",
+    "issue_size_cr": "30187.65",
+    "lot_size": 1
+  },
+  {
+    "symbol": "EDELALTS",
+    "company": "EAAA India Alternatives Ltd.",
+    "listing_date": "2026-11-02",
+    "issue_price": "1665.00",
+    "issue_size_cr": "1200.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SFCTECH",
+    "company": "SFC Environmental Technologies Ltd.",
+    "listing_date": "2026-11-03",
+    "issue_price": "330.00",
+    "issue_size_cr": "667.53",
+    "lot_size": 1
+  },
+  {
+    "symbol": "BLSPOLY",
+    "company": "BLS Polymers Ltd.",
+    "listing_date": "2026-11-03",
+    "issue_price": "150.00",
+    "issue_size_cr": "255.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MKJEWELS",
+    "company": "M.K.Sons Fine Jewels Ltd.",
+    "listing_date": "2026-11-04",
+    "issue_price": "162.00",
+    "issue_size_cr": "275.40",
+    "lot_size": 1
+  },
+  {
+    "symbol": "BCSSL",
+    "company": "Bombay Coated & Special Steels Ltd.",
+    "listing_date": "2026-11-05",
+    "issue_price": "82.00",
+    "issue_size_cr": "183.06",
+    "lot_size": 1
+  },
+  {
+    "symbol": "CRYSTALCP",
+    "company": "Crystal Crop Protection Ltd.",
+    "listing_date": "2026-11-26",
+    "issue_price": "272.00",
+    "issue_size_cr": "455.72",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MAHACOAL",
+    "company": "Mahanadi Coalfields Ltd.",
+    "listing_date": "2026-11-27",
+    "issue_price": "136.00",
+    "issue_size_cr": "8997.52",
+    "lot_size": 1
+  },
+  {
+    "symbol": "FOODLINK",
+    "company": "Foodlink F&B Holdings (India) Ltd.",
+    "listing_date": "2026-12-03",
+    "issue_price": "191.00",
+    "issue_size_cr": "360.76",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MATANGI",
+    "company": "Matangi Rubber Ltd.",
+    "listing_date": "2026-12-08",
+    "issue_price": "172.00",
+    "issue_size_cr": "125.16",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MONOMARK",
+    "company": "Monomark Engineering (India) Ltd.",
+    "listing_date": "2026-12-09",
+    "issue_price": "65.00",
+    "issue_size_cr": "175.50",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SWARA",
+    "company": "Swara Baby Products Ltd.",
+    "listing_date": "2026-12-09",
+    "issue_price": "111.00",
+    "issue_size_cr": "631.71",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ENCUBE",
+    "company": "Encube Ethicals Ltd.",
+    "listing_date": "2026-12-10",
+    "issue_price": "657.00",
+    "issue_size_cr": "2830.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "INTEGRIS",
+    "company": "Integris Medtech Ltd.",
+    "listing_date": "2026-12-11",
+    "issue_price": "473.00",
+    "issue_size_cr": "1112.60",
+    "lot_size": 1
+  },
+  {
+    "symbol": "TRAVELPLUS",
+    "company": "Travelstack Tech Ltd. (Travelstack)",
+    "listing_date": "2026-12-11",
+    "issue_price": "175.00",
+    "issue_size_cr": "646.37",
+    "lot_size": 1
+  },
+  {
+    "symbol": "TMCINDIA",
+    "company": "TMC Transformers (India) Ltd.",
+    "listing_date": "2026-12-11",
+    "issue_price": "642.00",
+    "issue_size_cr": "550.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "GUJVICTORY",
+    "company": "Gujarat Victory Forgings Ltd.",
+    "listing_date": "2026-12-14",
+    "issue_price": "152.00",
+    "issue_size_cr": "281.20",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MILEGEARS",
+    "company": "Milestone Gears Ltd.",
+    "listing_date": "2026-12-15",
+    "issue_price": "222.00",
+    "issue_size_cr": "975.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "MEHTAHITEC",
+    "company": "Mehta Hitech Industries Ltd.",
+    "listing_date": "2026-12-15",
+    "issue_price": "240.00",
+    "issue_size_cr": "153.24",
+    "lot_size": 1
+  },
+  {
+    "symbol": "VERITASFIN",
+    "company": "Veritas Finance Ltd.",
+    "listing_date": "2026-12-16",
+    "issue_price": "351.00",
+    "issue_size_cr": "1183.57",
+    "lot_size": 1
+  },
+  {
+    "symbol": "INCRDFIN",
+    "company": "InCred Holdings Ltd. (INCRED)",
+    "listing_date": "2026-12-16",
+    "issue_price": "130.00",
+    "issue_size_cr": "1494.05",
+    "lot_size": 1
+  },
+  {
+    "symbol": "LALBABA",
+    "company": "Lalbaba Engineering Ltd.",
+    "listing_date": "2026-12-17",
+    "issue_price": "422.00",
+    "issue_size_cr": "967.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "FIBE",
+    "company": "Social Worth Technologies Ltd. (Fibe)",
+    "listing_date": "2026-12-17",
+    "issue_price": "179.00",
+    "issue_size_cr": "1418.39",
+    "lot_size": 1
+  },
+  {
+    "symbol": "PRISMOYO",
+    "company": "Oravel Stays Ltd. (OYO)",
+    "listing_date": "2026-12-18",
+    "issue_price": "13.00",
+    "issue_size_cr": "3350.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ATOMBERG",
+    "company": "Atomberg Technologies Ltd. (Atomberg Home)",
+    "listing_date": "2026-12-18",
+    "issue_price": "127.00",
+    "issue_size_cr": "1329.36",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SILLVERTON",
+    "company": "Sillverton Industries Ltd.",
+    "listing_date": "2026-12-23",
+    "issue_price": "72.00",
+    "issue_size_cr": "425.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "SVATANTRA",
+    "company": "Svatantra Microfin Ltd.",
+    "listing_date": "2026-12-23",
+    "issue_price": "110.00",
+    "issue_size_cr": "2115.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "APPLCONTNR",
+    "company": "Appl Containers Ltd.",
+    "listing_date": "2026-12-24",
+    "issue_price": "819.00",
+    "issue_size_cr": "306.72",
+    "lot_size": 1
+  },
+  {
+    "symbol": "HOTELPOLO",
+    "company": "Hotel Polo Towers Ltd.",
+    "listing_date": "2026-12-24",
+    "issue_price": "268.00",
+    "issue_size_cr": "418.00",
+    "lot_size": 1
+  },
+  {
+    "symbol": "UJINPHARMA",
+    "company": "Ujin Pharma Ltd.",
+    "listing_date": "2026-12-24",
+    "issue_price": "153.00",
+    "issue_size_cr": "293.02",
+    "lot_size": 1
+  },
+  {
+    "symbol": "CARLINDIA",
+    "company": "Carlsberg India Ltd.",
+    "listing_date": "2026-12-24",
+    "issue_price": "425.00",
+    "issue_size_cr": "3672.80",
+    "lot_size": 1
+  },
+  {
+    "symbol": "ANJALILAB",
+    "company": "Anjali Labtech Ltd.",
+    "listing_date": "2026-12-28",
+    "issue_price": "539.00",
+    "issue_size_cr": "1100.00",
+    "lot_size": 1
+  }
+]

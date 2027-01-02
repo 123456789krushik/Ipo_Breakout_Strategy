@@ -295,3 +295,13 @@ def test_heal_daily_with_hourly_recovers_missing_day1():
     assert float(healed.iloc[0]["High"]) == 162.0
     assert float(healed.iloc[0]["Low"]) == 141.0  # 09:15 Volume=0 ghost low (127.0) excluded
     assert str(healed.index[1].date()) == "2026-12-31"
+
+
+def test_universe_fy_and_catalog_merge():
+    from ipo_strategy.universe import _indian_fy_for_date, _load_seed_catalog
+
+    assert _indian_fy_for_date(pd.Timestamp("2027-01-02")) == "2026-27"
+    assert _indian_fy_for_date(pd.Timestamp("2026-12-30")) == "2026-27"
+    assert _indian_fy_for_date(pd.Timestamp("2027-04-01")) == "2027-28"
+    cat = _load_seed_catalog()
+    assert len(cat) >= 130
