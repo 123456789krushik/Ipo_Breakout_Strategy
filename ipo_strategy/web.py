@@ -14,6 +14,7 @@ from ipo_strategy.config import StrategyConfig
 from ipo_strategy.data_fetcher import fetch_ipo_data
 from ipo_strategy.scanner import scan_watchlist
 from ipo_strategy.state_store import IPOStateStore
+from ipo_strategy.universe import fetch_mainboard_ipos
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATE_PATH = BASE_DIR / "templates" / "dashboard.html"
@@ -47,6 +48,8 @@ class BacktestRequest(StrategyParamsPayload):
     tickers: Optional[list[str]] = None
     period: str = "1y"
     save_report: bool = True
+    use_mainboard_1y: bool = False
+    lookback_days: int = Field(default=365, ge=30, le=730)
 
 
 class WatchlistItemPayload(BaseModel):
@@ -199,11 +202,16 @@ def run_scan_api(payload: ScanRequest) -> dict[str, Any]:
 @app.post("/api/backtest")
 def run_backtest_api(payload: BacktestRequest) -> dict[str, Any]:
     cfg = _build_cfg(payload)
-    entries = _entries_from_tickers_or_watchlist(payload.tickers)
+    if payload.use_mainboard_1y:
+        entries = fetch_mainboard_ipos(lookback_days=payload.lookback_days)
+        period = "2y" if payload.period == "1y" else payload.period
+    else:
+        entries = _entries_from_tickers_or_watchlist(payload.tickers)
+        period = payload.period
     report = run_backtest(
         entries=entries,
         cfg=cfg,
-        period=payload.period,
+        period=period,
         save_report=payload.save_report,
     )
     data = asdict(report)

@@ -241,7 +241,8 @@
         Auto-Scan (60s)
       </label>
       <button class="primary" id="btnScan" onclick="runScan()">Scan Watchlist</button>
-      <button class="success" id="btnBacktest" onclick="runBacktest()">Run Backtest</button>
+      <button class="success" id="btnBacktest" onclick="runBacktest(false)">Run Backtest</button>
+      <button class="primary" id="btnBacktest1Y" onclick="runBacktest(true)" title="Backtest all Indian Mainboard IPOs from past 1 year">Backtest 1Y Mainboard</button>
       <button class="danger" id="btnReset" onclick="resetState()">Reset DB</button>
     </div>
   </header>
@@ -634,15 +635,17 @@
       }
     }
 
-    async function runBacktest() {
-      const btn = document.getElementById("btnBacktest");
+    async function runBacktest(useMainboard1Y = false) {
+      const btn = document.getElementById(useMainboard1Y ? "btnBacktest1Y" : "btnBacktest");
+      const origText = btn.textContent;
       btn.disabled = true;
-      btn.textContent = "Running...";
+      btn.textContent = useMainboard1Y ? "Backtesting 1Y IPOs (~35s)..." : "Running...";
       try {
         const payload = {
           ...getParams(),
-          period: document.getElementById("btPeriod").value,
+          period: useMainboard1Y ? "2y" : document.getElementById("btPeriod").value,
           save_report: true,
+          use_mainboard_1y: useMainboard1Y,
         };
         const res = await fetch("/api/backtest", {
           method: "POST",
@@ -657,13 +660,15 @@
         const pnlEl = document.getElementById("kpiNetPnl");
         pnlEl.textContent = `₹${r.net_pnl_inr.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
         pnlEl.className = `val ${r.net_pnl_inr >= 0 ? "pos-text" : "neg-text"}`;
-        document.getElementById("kpiDdSub").textContent = `Max Drawdown: ₹${r.max_drawdown_inr.toLocaleString("en-IN")}`;
+        document.getElementById("kpiDdSub").textContent =
+          `Max DD: ₹${r.max_drawdown_inr.toLocaleString("en-IN")} (${r.max_drawdown_pct.toFixed(2)}%) · ROI: ${r.roi_on_peak_capital_pct.toFixed(1)}%`;
 
         const dl = r.report_csv_name
           ? `<a class="btn-link" href="/api/reports/${encodeURIComponent(r.report_csv_name)}" style="margin-left:10px;">Download CSV</a>`
           : "";
         document.getElementById("btMeta").innerHTML =
           `Tickers: <b>${r.total_tickers}</b> · Trades: <b>${r.trades_taken}</b> (Open MTM: ${r.open_mtm_count}) · ` +
+          `Peak Cap: <b>₹${r.peak_deployed_capital_inr.toLocaleString("en-IN")}</b> · ` +
           `Gross: <b>₹${r.gross_pnl_inr.toLocaleString("en-IN")}</b> · Net: <b>₹${r.net_pnl_inr.toLocaleString("en-IN")}</b> ${dl}`;
 
         const btBody = document.getElementById("btBody");
@@ -693,7 +698,7 @@
         showToast(err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Run Backtest";
+        btn.textContent = origText;
       }
     }
 

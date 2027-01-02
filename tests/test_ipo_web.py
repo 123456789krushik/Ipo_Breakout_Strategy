@@ -83,6 +83,11 @@ def test_watchlist_crud_and_scan_backtest_chart(tmp_path, monkeypatch):
         assert bt_res.status_code == 200
         assert bt_res.json()["trades_taken"] == 1
 
+        with patch("ipo_strategy.web.fetch_mainboard_ipos", return_value=[{"symbol": "MILEGEARS", "lot_size": 1}]):
+            bt1y_res = client.post("/api/backtest", json={"use_mainboard_1y": True, "save_report": False})
+            assert bt1y_res.status_code == 200
+            assert bt1y_res.json()["trades_taken"] == 1
+
         chart_res = client.get("/api/stock/MILEGEARS")
         assert chart_res.status_code == 200
         assert chart_res.json()["d1_high"] == 238.77
