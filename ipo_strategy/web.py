@@ -1,6 +1,7 @@
 """FastAPI web backend for the NSE & BSE IPO Day-1 Breakout Strategy UI."""
 
 from dataclasses import asdict
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 from typing import Any, Literal, Optional
@@ -19,11 +20,14 @@ from ipo_strategy.universe import fetch_mainboard_ipos
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATE_PATH = BASE_DIR / "templates" / "dashboard.html"
 DEFAULT_WATCHLIST_PATH = BASE_DIR / "watchlist.json"
+DEFAULT_REMOVED_PATH = BASE_DIR / "watchlist_removed.json"
+_SYNC_CACHE: dict[str, Any] = {"ts": None}
 
 app = FastAPI(title="NSE/BSE IPO Day-1 Breakout Studio", version="1.0.0")
 
 
 class StrategyParamsPayload(BaseModel):
+    entry_confirmation: Literal["1h_close", "instant_cross", "1d_close"] = "1h_close"
     sizing_mode: Literal["fixed_risk", "fixed_capital"] = "fixed_risk"
     risk_per_trade_inr: float = Field(default=2000.0, gt=0)
     max_capital_per_trade_inr: float = Field(default=50000.0, gt=0)
@@ -66,7 +70,27 @@ def _get_watchlist_path() -> Path:
     return DEFAULT_WATCHLIST_PATH
 
 
-def _read_watchlist() -> list[dict[str, Any]]:
+def _get_removed_path() -> Path:
+    return _get_watchlist_path().with_name("watchlist_removed.json")
+
+
+def _read_removed_symbols() -> set[str]:
+    p = _get_removed_path()
+    if not p.exists():
+        return set()
+    try:
+        return {str(s).strip().upper() for s in json.loads(p.read_text(encoding="utf-8")) if s}
+    except Exception:
+        return set()
+
+
+def _write_removed_symbols(symbols: set[str]) -> None:
+    p = _get_removed_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(sorted(symbols), indent=2) + "\n", encoding="utf-8")
+
+
+def _read_watchlist_raw() -> list[dict[str, Any]]:
     path = _get_watchlist_path()
     if not path.exists():
         return []
@@ -92,6 +116,48 @@ def _write_watchlist(entries: list[dict[str, Any]]) -> None:
     path.write_text(json.dumps(entries, indent=2) + "\n", encoding="utf-8")
 
 
+def _sync_default_1m_watchlist(force: bool = False) -> list[dict[str, Any]]:
+    """Ensure default watchlist covers all past 1-month (30d) Mainboard IPOs while preserving user edits."""
+    items = _read_watchlist_raw()
+    now = datetime.now()
+    last_ts = _SYNC_CACHE.get("ts")
+    if not force and items and last_ts and (now - last_ts) < timedelta(minutes=15):
+        return items
+
+    removed = _read_removed_symbols() if not force else set()
+    if force:
+        _write_removed_symbols(set())
+
+    try:
+        recent_1m = fetch_mainboard_ipos(lookback_days=30)
+    except Exception:
+        return items
+
+    existing_syms = {i["symbol"] for i in items}
+    changed = False
+    for ipo in recent_1m:
+        sym = str(ipo["symbol"]).strip().upper()
+        if sym and sym not in existing_syms and sym not in removed:
+            items.append(
+                {
+                    "symbol": sym,
+                    "lot_size": int(ipo.get("lot_size", 1)),
+                    "listing_date": ipo.get("listing_date"),
+                }
+            )
+            existing_syms.add(sym)
+            changed = True
+
+    if changed:
+        _write_watchlist(items)
+    _SYNC_CACHE["ts"] = now
+    return items
+
+
+def _read_watchlist() -> list[dict[str, Any]]:
+    return _sync_default_1m_watchlist(force=False)
+
+
 def _entries_from_tickers_or_watchlist(tickers: Optional[list[str]]) -> list[dict[str, Any]]:
     if tickers:
         cleaned = [t.strip().upper() for t in tickers if t and t.strip()]
@@ -106,6 +172,7 @@ def _entries_from_tickers_or_watchlist(tickers: Optional[list[str]]) -> list[dic
 
 def _build_cfg(params: StrategyParamsPayload) -> StrategyConfig:
     return StrategyConfig(
+        entry_confirmation=params.entry_confirmation,
         sizing_mode=params.sizing_mode,
         risk_per_trade_inr=params.risk_per_trade_inr,
         max_capital_per_trade_inr=params.max_capital_per_trade_inr,
@@ -140,7 +207,7 @@ def get_watchlist() -> dict[str, Any]:
 @app.post("/api/watchlist")
 def add_watchlist_item(payload: WatchlistItemPayload) -> dict[str, Any]:
     sym = payload.symbol.strip().upper()
-    items = _read_watchlist()
+    items = _read_watchlist_raw()
     updated: dict[str, Any] = {"symbol": sym, "lot_size": payload.lot_size}
     if payload.listing_date:
         updated["listing_date"] = payload.listing_date.strip()
@@ -154,17 +221,46 @@ def add_watchlist_item(payload: WatchlistItemPayload) -> dict[str, Any]:
     if not replaced:
         items.append(updated)
 
+    removed = _read_removed_symbols()
+    if sym in removed:
+        removed.discard(sym)
+        _write_removed_symbols(removed)
+
     _write_watchlist(items)
     return {"items": items, "added": updated}
+
+
+@app.post("/api/watchlist/sync-1m")
+def sync_1m_watchlist(replace: bool = False) -> dict[str, Any]:
+    """Sync watchlist with all Indian Mainboard IPOs from the past 1 month (30 days)."""
+    if replace:
+        _write_removed_symbols(set())
+        recent = fetch_mainboard_ipos(lookback_days=30)
+        items = [
+            {
+                "symbol": str(ipo["symbol"]).strip().upper(),
+                "lot_size": int(ipo.get("lot_size", 1)),
+                "listing_date": ipo.get("listing_date"),
+            }
+            for ipo in recent
+        ]
+        _write_watchlist(items)
+        _SYNC_CACHE["ts"] = datetime.now()
+        return {"items": items}
+    items = _sync_default_1m_watchlist(force=True)
+    return {"items": items}
 
 
 @app.delete("/api/watchlist/{symbol}")
 def delete_watchlist_item(symbol: str) -> dict[str, Any]:
     target = symbol.strip().upper()
-    items = _read_watchlist()
+    items = _read_watchlist_raw()
     filtered = [item for item in items if item["symbol"] != target]
     if len(filtered) == len(items):
         raise HTTPException(status_code=404, detail=f"Symbol '{target}' not found in watchlist.")
+    removed = _read_removed_symbols()
+    removed.add(target)
+    _write_removed_symbols(removed)
     _write_watchlist(filtered)
     return {"items": filtered}
 
@@ -221,24 +317,38 @@ def run_backtest_api(payload: BacktestRequest) -> dict[str, Any]:
 
 
 @app.get("/api/stock/{symbol}")
-def get_stock_chart(symbol: str, period: str = "3mo") -> dict[str, Any]:
+def get_stock_chart(symbol: str, period: str = "3mo", interval: str = "1d") -> dict[str, Any]:
     cfg = StrategyConfig()
     store = IPOStateStore(cfg.db_path)
+    want_hourly = interval.lower() == "1h"
     try:
-        fetched = fetch_ipo_data(symbol=symbol, period=period, include_intraday=False)
+        fetched = fetch_ipo_data(
+            symbol=symbol,
+            period=period,
+            include_intraday=False,
+            include_hourly=want_hourly,
+        )
     except Exception as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    source_df = (
+        fetched.hourly_df
+        if (want_hourly and fetched.hourly_df is not None and not fetched.hourly_df.empty)
+        else fetched.daily_df
+    )
+    used_interval = "1h" if (want_hourly and source_df is fetched.hourly_df) else "1d"
+    time_fmt = "%Y-%m-%d %H:%M" if used_interval == "1h" else "%Y-%m-%d"
+
     candles = [
         {
-            "date": str(dt.date()),
+            "date": dt.strftime(time_fmt),
             "open": round(float(row["Open"]), 2),
             "high": round(float(row["High"]), 2),
             "low": round(float(row["Low"]), 2),
             "close": round(float(row["Close"]), 2),
             "volume": int(row["Volume"]),
         }
-        for dt, row in fetched.daily_df.iterrows()
+        for dt, row in source_df.iterrows()
     ]
     db_row = store.get_ipo(fetched.input_symbol) or store.get_ipo(fetched.resolved_symbol.split(".")[0])
     return {
@@ -246,6 +356,7 @@ def get_stock_chart(symbol: str, period: str = "3mo") -> dict[str, Any]:
         "resolved_symbol": fetched.resolved_symbol,
         "exchange": fetched.exchange,
         "listing_date": fetched.listing_date,
+        "interval": used_interval,
         "d1_high": round(fetched.d1_high, 2),
         "d1_low": round(fetched.d1_low, 2),
         "candles": candles,

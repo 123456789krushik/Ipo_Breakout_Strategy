@@ -24,6 +24,10 @@ class StrategyConfig(BaseSettings):
     )
 
     # IPO Selection & Pro Filters
+    entry_confirmation: Literal["1h_close", "instant_cross", "1d_close"] = Field(
+        default="1h_close",
+        description="Breakout confirmation: '1h_close' waits for 1-hour candle close > D1_High; 'instant_cross' buys intrabar touch; '1d_close' waits for daily close",
+    )
     min_days_since_listing: int = Field(
         default=2,
         ge=2,

@@ -76,28 +76,80 @@ def backtest_single_stock(
     exit_price = 0.0
     exit_reason = ""
 
-    for day_idx in range(1, len(df)):
-        dt = df.index[day_idx]
-        bar = df.iloc[day_idx]
-        days_since_listing = day_idx + 1
-        actions = evaluate_bar(
-            ctx=ctx,
-            bar_date=str(dt.date()),
-            bar=bar,
-            days_since_listing=days_since_listing,
-            cfg=cfg,
-            lot_size=lot_size,
-            is_intraday_tick=False,
-        )
-        if ctx.state == PositionState.CLOSED:
-            last_act = actions[-1]
-            exit_date = str(dt.date())
-            exit_price = last_act.price
-            exit_reason = last_act.event_type
-            break
-        if ctx.state == PositionState.SKIPPED:
-            reason = actions[-1].details if actions else "Skipped by filter"
-            return None, reason
+    # Use 1-hour bars from Day 2 onward when entry_confirmation == "1h_close" and hourly_df is available
+    use_hourly = (
+        cfg.entry_confirmation == "1h_close"
+        and data.hourly_df is not None
+        and not data.hourly_df.empty
+    )
+    if use_hourly:
+        d1_date = df.index[0].date()
+        post_hourly = data.hourly_df[data.hourly_df.index.date > d1_date]
+        if not post_hourly.empty:
+            daily_by_date = {dt.date(): (idx + 1, df.iloc[idx]) for idx, dt in enumerate(df.index)}
+            dates_list = list(post_hourly.index.date)
+            for h_idx in range(len(post_hourly)):
+                h_ts = post_hourly.index[h_idx]
+                h_date = h_ts.date()
+                is_day_start = h_idx == 0 or dates_list[h_idx - 1] != h_date
+                is_day_end = h_idx == len(post_hourly) - 1 or dates_list[h_idx + 1] != h_date
+                day_num, daily_row = daily_by_date.get(h_date, (len(df), df.iloc[-1]))
+                merged_bar = daily_row.copy()
+                h_row = post_hourly.iloc[h_idx]
+                merged_bar["Open"] = float(h_row["Open"])
+                merged_bar["High"] = float(h_row["High"])
+                merged_bar["Low"] = float(h_row["Low"])
+                merged_bar["Close"] = float(h_row["Close"])
+                merged_bar["Volume"] = int(h_row["Volume"])
+
+                actions = evaluate_bar(
+                    ctx=ctx,
+                    bar_date=str(h_date),
+                    bar=merged_bar,
+                    days_since_listing=day_num,
+                    cfg=cfg,
+                    lot_size=lot_size,
+                    is_intraday_tick=True,
+                    use_bar_high_trigger=False,
+                    is_day_start=is_day_start,
+                    is_day_end=is_day_end,
+                    can_enter=True,
+                )
+                if ctx.state == PositionState.CLOSED:
+                    last_act = actions[-1]
+                    exit_date = str(h_date)
+                    exit_price = last_act.price
+                    exit_reason = last_act.event_type
+                    break
+                if ctx.state == PositionState.SKIPPED:
+                    reason = actions[-1].details if actions else "Skipped by filter"
+                    return None, reason
+        else:
+            use_hourly = False
+
+    if not use_hourly:
+        for day_idx in range(1, len(df)):
+            dt = df.index[day_idx]
+            bar = df.iloc[day_idx]
+            days_since_listing = day_idx + 1
+            actions = evaluate_bar(
+                ctx=ctx,
+                bar_date=str(dt.date()),
+                bar=bar,
+                days_since_listing=days_since_listing,
+                cfg=cfg,
+                lot_size=lot_size,
+                is_intraday_tick=False,
+            )
+            if ctx.state == PositionState.CLOSED:
+                last_act = actions[-1]
+                exit_date = str(dt.date())
+                exit_price = last_act.price
+                exit_reason = last_act.event_type
+                break
+            if ctx.state == PositionState.SKIPPED:
+                reason = actions[-1].details if actions else "Skipped by filter"
+                return None, reason
 
     if ctx.qty_total == 0:
         return None, "Never crossed Day-1 High within listing window"
@@ -261,6 +313,7 @@ def run_backtest(
                 period=period,
                 listing_date_override=listing_override,
                 include_intraday=False,
+                include_hourly=(cfg.entry_confirmation == "1h_close"),
             )
             trade, reason = backtest_single_stock(data=data, cfg=cfg, lot_size=lot_size)
             if trade:

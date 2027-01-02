@@ -101,6 +101,8 @@ def _print_scan_rows(rows: list[ScanRow]) -> None:
 
 def _build_config(args: argparse.Namespace) -> StrategyConfig:
     overrides: dict[str, Any] = {}
+    if getattr(args, "entry_mode", None) is not None:
+        overrides["entry_confirmation"] = args.entry_mode
     if getattr(args, "sizing_mode", None) is not None:
         overrides["sizing_mode"] = args.sizing_mode
     if getattr(args, "risk", None) is not None:
@@ -131,6 +133,11 @@ def main() -> None:
     def add_common_flags(p: argparse.ArgumentParser) -> None:
         p.add_argument("--watchlist", default="ipo_strategy/watchlist.json", help="Path to watchlist JSON")
         p.add_argument("--tickers", nargs="+", help="Override watchlist with explicit symbols or company names")
+        p.add_argument(
+            "--entry-mode",
+            choices=["1h_close", "instant_cross", "1d_close"],
+            help="Entry confirmation mode (default: 1h_close)",
+        )
         p.add_argument("--sizing-mode", choices=["fixed_risk", "fixed_capital"], help="Position sizing mode")
         p.add_argument("--risk", type=float, help="INR risk per trade (default 2000)")
         p.add_argument("--max-capital", type=float, help="Max INR capital per trade (default 50000)")

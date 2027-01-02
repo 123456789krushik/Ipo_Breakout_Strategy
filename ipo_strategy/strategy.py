@@ -163,6 +163,9 @@ def evaluate_bar(
     lot_size: int = 1,
     is_intraday_tick: bool = False,
     use_bar_high_trigger: bool = True,
+    is_day_start: bool = True,
+    is_day_end: bool = True,
+    can_enter: bool = True,
 ) -> list[SignalAction]:
     """Advance the strategy state machine by one bar/candle."""
     actions: list[SignalAction] = []
@@ -200,17 +203,21 @@ def evaluate_bar(
             return actions
 
         trigger = round_to_tick(ctx.d1_high * (1.0 + cfg.entry_buffer_pct), cfg.tick_size_inr)
-        price_to_check = h if (use_bar_high_trigger or not is_intraday_tick) else c
+        require_close_confirm = cfg.entry_confirmation in ("1h_close", "1d_close")
+        if require_close_confirm or not use_bar_high_trigger:
+            price_to_check = c
+        else:
+            price_to_check = h
         eligible_window = days_since_listing >= cfg.min_days_since_listing
         enough_consol = ctx.consolidation_days >= cfg.min_consolidation_days
 
-        if eligible_window and enough_consol and price_to_check >= trigger:
+        if can_enter and eligible_window and enough_consol and price_to_check >= trigger:
             # Optional volume confirmation (only when prior avg volume exists)
             avg_vol = float(bar.get("AVG_VOL", 0.0))
             if cfg.require_volume_confirm and avg_vol > 0 and vol < avg_vol * cfg.volume_mult:
                 return actions
 
-            # Entry price: Open if gapped above trigger, else trigger
+            # Gap-up guard if candle opened above trigger
             if o > trigger:
                 gap_pct = (o - ctx.d1_high) / ctx.d1_high
                 if gap_pct > cfg.max_gap_up_pct:
@@ -226,6 +233,10 @@ def evaluate_bar(
                     actions.append(act)
                     ctx.events.append(act)
                     return actions
+
+            if require_close_confirm:
+                entry_px = round_to_tick(c, cfg.tick_size_inr)
+            elif o > trigger:
                 entry_px = round_to_tick(o, cfg.tick_size_inr)
             else:
                 entry_px = trigger
@@ -268,6 +279,7 @@ def evaluate_bar(
             ctx.state = PositionState.IN_POSITION
 
             consol_tag = f" after {ctx.consolidation_days}d consol" if ctx.consolidation_days > 0 else ""
+            confirm_tag = f" [{cfg.entry_confirmation}]" if cfg.entry_confirmation != "instant_cross" else ""
             buy_act = SignalAction(
                 "BUY",
                 ctx.symbol,
@@ -275,13 +287,15 @@ def evaluate_bar(
                 qty,
                 sl_px,
                 r_multiple=0.0,
-                details=f"Crossed D1 High ({ctx.d1_high:.2f}){consol_tag}; SL={sl_px:.2f}; Min 1:2={target_2r:.2f}",
+                details=f"Closed > D1 High ({ctx.d1_high:.2f}){consol_tag}{confirm_tag}; SL={sl_px:.2f}; Min 1:2={target_2r:.2f}"
+                if require_close_confirm
+                else f"Crossed D1 High ({ctx.d1_high:.2f}){consol_tag}; SL={sl_px:.2f}; Min 1:2={target_2r:.2f}",
             )
             actions.append(buy_act)
             ctx.events.append(buy_act)
 
-            # Conservative same-bar SL check on daily bars
-            if not is_intraday_tick and l <= sl_px:
+            # Conservative same-bar SL check on daily bars (not needed on close-confirmed bars except gap)
+            if not is_intraday_tick and not require_close_confirm and l <= sl_px:
                 gross = (sl_px - entry_px) * qty
                 ctx.realized_pnl += gross
                 ctx.qty_rem = 0
@@ -299,8 +313,8 @@ def evaluate_bar(
                 actions.append(sl_act)
                 ctx.events.append(sl_act)
 
-        elif not is_intraday_tick:
-            # Count working days consolidating inside/near Day-1 listing candle range
+        elif is_day_end:
+            # Count completed working days consolidating inside/near Day-1 listing candle range
             lower_bound = ctx.d1_low * (1.0 - cfg.consol_low_tolerance_pct)
             if lower_bound <= c <= ctx.d1_high:
                 ctx.consolidation_days += 1
@@ -308,10 +322,11 @@ def evaluate_bar(
         return actions
 
     # === 2. OPEN POSITION & MINIMUM 1:2 + OPEN TRAILING MANAGEMENT ===
-    ctx.bars_held += 1
+    if is_day_end:
+        ctx.bars_held += 1
 
-    # Update causal yesterday's-low stop at bar open before checking today's low
-    if ctx.state == PositionState.TRAILING_2R and cfg.trail_method == "prev_low":
+    # Update causal yesterday's-low stop at bar/day open before checking today's low
+    if is_day_start and ctx.state == PositionState.TRAILING_2R and cfg.trail_method == "prev_low":
         prev_low_sl = round_to_tick(float(bar.get("PREV_LOW", l)), cfg.tick_size_inr)
         if prev_low_sl < o:
             ctx.stop_loss = max(ctx.stop_loss, prev_low_sl)
@@ -401,8 +416,8 @@ def evaluate_bar(
         ctx.stop_loss = max(ctx.stop_loss, floor_sl)
         ctx.state = PositionState.TRAILING_2R
 
-    # Ratchet trailing stop upward only while in TRAILING_2R
-    if ctx.state == PositionState.TRAILING_2R:
+    # Ratchet trailing stop upward only while in TRAILING_2R (on daily close)
+    if is_day_end and ctx.state == PositionState.TRAILING_2R:
         cand_sl = compute_trail_stop(bar, cfg)
         # Never trail above current close (avoids invalid stop placement)
         safe_cand = min(cand_sl, round_to_tick(c - cfg.tick_size_inr, cfg.tick_size_inr))

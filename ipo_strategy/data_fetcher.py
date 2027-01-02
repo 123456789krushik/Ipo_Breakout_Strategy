@@ -27,6 +27,7 @@ class FetchedStockData:
     d1_close: float
     d1_volume: int
     trading_days_available: int
+    hourly_df: Optional[pd.DataFrame] = None
 
 
 def _normalize_ohlcv(df: pd.DataFrame) -> pd.DataFrame:
@@ -89,18 +90,21 @@ def search_indian_tickers(query: str) -> list[str]:
     return list(dict.fromkeys(ns + bo))
 
 
+def _drop_preopen_zero_vol_bars(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop Yahoo 09:15 IST Volume=0 pre-open ghost bars on days that have real traded bars."""
+    if df is None or df.empty:
+        return pd.DataFrame()
+    day_has_vol = df.groupby(df.index.normalize())["Volume"].transform("max") > 0
+    filtered = df[(df["Volume"] > 0) | (~day_has_vol)]
+    return filtered if not filtered.empty else df
+
+
 def _resample_hourly_to_daily(hourly_df: pd.DataFrame) -> pd.DataFrame:
     """Aggregate normalized 1h IST bars into daily OHLCV candles, dropping zero-volume pre-open bars."""
     if hourly_df is None or hourly_df.empty:
         return pd.DataFrame()
 
-    # Yahoo 1h feeds for Indian IPOs include a 09:15 IST Volume=0 bar with Low = IPO issue price.
-    # Drop zero-volume bars on any day that has real traded bars (Volume > 0).
-    day_has_vol = hourly_df.groupby(hourly_df.index.normalize())["Volume"].transform("max") > 0
-    filtered = hourly_df[(hourly_df["Volume"] > 0) | (~day_has_vol)]
-    if filtered.empty:
-        filtered = hourly_df
-
+    filtered = _drop_preopen_zero_vol_bars(hourly_df)
     grouped = filtered.groupby(filtered.index.normalize()).agg(
         {
             "Open": "first",
@@ -115,12 +119,61 @@ def _resample_hourly_to_daily(hourly_df: pd.DataFrame) -> pd.DataFrame:
     return grouped
 
 
+def _fetch_hourly_df(ticker: yf.Ticker, period: str = "3mo") -> Optional[pd.DataFrame]:
+    """Fetch normalized 1h IST bars (up to 730d limit on Yahoo Finance), filtering pre-open ghost bars."""
+    hl_period = "2y" if period in ("2y", "5y", "max") else ("1y" if period == "1y" else "3mo")
+    try:
+        raw_hourly = ticker.history(period=hl_period, interval="1h", auto_adjust=False)
+        norm_hourly = _normalize_ohlcv(raw_hourly)
+        if norm_hourly.empty:
+            return None
+        return _drop_preopen_zero_vol_bars(norm_hourly)
+    except Exception:
+        return None
+
+
+def _heal_daily_with_hourly(
+    ticker: yf.Ticker,
+    daily_df: pd.DataFrame,
+    pre_fetched_hourly: Optional[pd.DataFrame] = None,
+) -> pd.DataFrame:
+    """Fill missing recent daily candles (common on Yahoo 1d for new IPOs mid-session) using 1h bars."""
+    if len(daily_df) > 60 and pre_fetched_hourly is None:
+        return daily_df
+    try:
+        if pre_fetched_hourly is not None:
+            hourly_daily = _resample_hourly_to_daily(pre_fetched_hourly)
+        else:
+            raw_hourly = ticker.history(period="3mo", interval="1h", auto_adjust=False)
+            norm_hourly = _normalize_ohlcv(raw_hourly)
+            hourly_daily = _resample_hourly_to_daily(norm_hourly)
+    except Exception:
+        return daily_df
+
+    if hourly_daily.empty:
+        return daily_df
+    if daily_df.empty:
+        return hourly_daily
+
+    existing_dates = set(daily_df.index.normalize())
+    missing_rows = hourly_daily[~hourly_daily.index.normalize().isin(existing_dates)]
+    if missing_rows.empty:
+        return daily_df
+
+    merged = pd.concat([daily_df, missing_rows]).sort_index()
+    return merged
+
+
 def _period_to_days(period: str) -> int:
     mapping = {"1mo": 35, "3mo": 95, "6mo": 190, "1y": 370, "2y": 740, "5y": 1850, "max": 3650}
     return mapping.get(period, 370)
 
 
-def _fetch_daily_df(ticker: yf.Ticker, period: str) -> pd.DataFrame:
+def _fetch_daily_df(
+    ticker: yf.Ticker,
+    period: str,
+    pre_fetched_hourly: Optional[pd.DataFrame] = None,
+) -> pd.DataFrame:
     """Fetch 1d OHLCV with explicit start/end fallback if Yahoo's period endpoint truncates."""
     raw_daily = ticker.history(period=period, interval="1d", auto_adjust=False)
     daily_df = _normalize_ohlcv(raw_daily)
@@ -139,32 +192,7 @@ def _fetch_daily_df(ticker: yf.Ticker, period: str) -> pd.DataFrame:
                 daily_df = range_df
         except Exception:
             pass
-    return _heal_daily_with_hourly(ticker, daily_df)
-
-
-def _heal_daily_with_hourly(ticker: yf.Ticker, daily_df: pd.DataFrame) -> pd.DataFrame:
-    """Fill missing recent daily candles (common on Yahoo 1d for new IPOs mid-session) using 1h bars."""
-    if len(daily_df) > 60:
-        return daily_df
-    try:
-        raw_hourly = ticker.history(period="3mo", interval="1h", auto_adjust=False)
-        norm_hourly = _normalize_ohlcv(raw_hourly)
-        hourly_daily = _resample_hourly_to_daily(norm_hourly)
-    except Exception:
-        return daily_df
-
-    if hourly_daily.empty:
-        return daily_df
-    if daily_df.empty:
-        return hourly_daily
-
-    existing_dates = set(daily_df.index.normalize())
-    missing_rows = hourly_daily[~hourly_daily.index.normalize().isin(existing_dates)]
-    if missing_rows.empty:
-        return daily_df
-
-    merged = pd.concat([daily_df, missing_rows]).sort_index()
-    return merged
+    return _heal_daily_with_hourly(ticker, daily_df, pre_fetched_hourly=pre_fetched_hourly)
 
 
 def fetch_ipo_data(
@@ -173,6 +201,7 @@ def fetch_ipo_data(
     listing_date_override: Optional[str] = None,
     include_intraday: bool = False,
     intraday_interval: str = "15m",
+    include_hourly: bool = False,
 ) -> FetchedStockData:
     """Fetch daily (and optional intraday) OHLCV from yfinance for an NSE/BSE ticker or name."""
     last_error: Optional[Exception] = None
@@ -201,13 +230,16 @@ def fetch_ipo_data(
 
         try:
             ticker = yf.Ticker(candidate)
-            daily_df = _fetch_daily_df(ticker, period)
+            hourly_df = _fetch_hourly_df(ticker, period=period) if include_hourly else None
+            daily_df = _fetch_daily_df(ticker, period, pre_fetched_hourly=hourly_df)
             if daily_df.empty:
                 continue
 
             if listing_date_override:
                 cutoff = pd.Timestamp(listing_date_override, tz=IST).normalize()
                 daily_df = daily_df[daily_df.index.normalize() >= cutoff]
+                if hourly_df is not None:
+                    hourly_df = hourly_df[hourly_df.index.normalize() >= cutoff]
                 if daily_df.empty:
                     continue
 
@@ -228,6 +260,7 @@ def fetch_ipo_data(
                 exchange=_extract_exchange(candidate),
                 daily_df=daily_df,
                 intraday_df=intraday_df,
+                hourly_df=hourly_df,
                 listing_date=str(daily_df.index[0].date()),
                 d1_open=float(d1["Open"]),
                 d1_high=float(d1["High"]),

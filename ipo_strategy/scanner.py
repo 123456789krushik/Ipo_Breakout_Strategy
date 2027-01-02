@@ -1,7 +1,9 @@
 """Live / Paper-Trading Watchlist Scanner using yfinance and SQLite state persistence."""
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pandas as pd
@@ -15,7 +17,10 @@ from ipo_strategy.strategy import (
     StrategyContext,
     add_indicators,
     evaluate_bar,
+    round_to_tick,
 )
+
+IST = ZoneInfo("Asia/Kolkata")
 
 
 @dataclass
@@ -62,18 +67,70 @@ def _send_telegram_alert(cfg: StrategyConfig, actions: list[SignalAction]) -> No
         pass
 
 
+def _hourly_bar_end_ist(bar_ts: pd.Timestamp) -> pd.Timestamp:
+    """Return NSE/BSE 1-hour candle closing timestamp in IST."""
+    if bar_ts.hour == 15 and bar_ts.minute == 15:
+        return bar_ts + timedelta(minutes=15)
+    return bar_ts + timedelta(minutes=60)
+
+
 def _build_evaluation_bars(
     data: FetchedStockData,
     cfg: StrategyConfig,
     last_bar_ts: str = "",
-) -> tuple[list[tuple[str, pd.Series, int, bool]], float]:
-    """Build chronological (bar_ts, row, days_since_listing, is_intraday) sequence."""
+) -> tuple[list[tuple[str, pd.Series, int, bool, bool, bool, bool]], float, str]:
+    """Build chronological (bar_ts, row, days_since_listing, is_intra, is_day_start, is_day_end, is_completed) sequence."""
     daily_ind = add_indicators(data.daily_df, cfg)
-    bars: list[tuple[str, pd.Series, int, bool]] = []
+    bars: list[tuple[str, pd.Series, int, bool, bool, bool, bool]] = []
+    pending_msg = ""
 
     if len(daily_ind) < 2:
         ltp = float(daily_ind.iloc[-1]["Close"])
-        return bars, ltp
+        return bars, ltp, pending_msg
+
+    now_ist = pd.Timestamp(datetime.now(IST))
+
+    # 1H-close mode: replay completed 1-hour bars from Day 2 onward
+    if cfg.entry_confirmation == "1h_close" and data.hourly_df is not None and not data.hourly_df.empty:
+        d1_date = daily_ind.index[0].date()
+        post_hourly = data.hourly_df[data.hourly_df.index.date > d1_date]
+        if not post_hourly.empty:
+            daily_by_date = {dt.date(): (idx + 1, daily_ind.iloc[idx]) for idx, dt in enumerate(daily_ind.index)}
+            dates_list = list(post_hourly.index.date)
+            for h_idx in range(len(post_hourly)):
+                h_ts = post_hourly.index[h_idx]
+                h_date = h_ts.date()
+                bar_ts = f"H:{h_ts.strftime('%Y-%m-%d %H:%M')}"
+                if last_bar_ts and bar_ts <= last_bar_ts:
+                    continue
+
+                is_day_start = h_idx == 0 or dates_list[h_idx - 1] != h_date
+                is_day_end = (h_idx == len(post_hourly) - 1 or dates_list[h_idx + 1] != h_date)
+                bar_end = _hourly_bar_end_ist(h_ts)
+                is_completed = bool(now_ist >= bar_end)
+                if not is_completed:
+                    is_day_end = False
+
+                day_num, daily_row = daily_by_date.get(h_date, (len(daily_ind), daily_ind.iloc[-1]))
+                merged = daily_row.copy()
+                h_row = post_hourly.iloc[h_idx]
+                merged["Open"] = float(h_row["Open"])
+                merged["High"] = float(h_row["High"])
+                merged["Low"] = float(h_row["Low"])
+                merged["Close"] = float(h_row["Close"])
+                merged["Volume"] = int(h_row["Volume"])
+                bars.append((bar_ts, merged, day_num, True, is_day_start, is_day_end, is_completed))
+
+                if not is_completed:
+                    trigger = round_to_tick(data.d1_high * (1.0 + cfg.entry_buffer_pct), cfg.tick_size_inr)
+                    if float(h_row["High"]) >= trigger:
+                        pending_msg = f"Crossed D1 High — waiting for 1H candle close ({bar_end.strftime('%H:%M')} IST)"
+
+            if data.intraday_df is not None and not data.intraday_df.empty:
+                ltp = float(data.intraday_df.iloc[-1]["Close"])
+            else:
+                ltp = float(post_hourly.iloc[-1]["Close"])
+            return bars, ltp, pending_msg
 
     last_daily_date = daily_ind.index[-1].date()
     today_intra = pd.DataFrame()
@@ -89,13 +146,13 @@ def _build_evaluation_bars(
             continue
         if last_bar_ts.startswith("I:") and str(dt.date()) <= last_bar_ts[2:12]:
             continue
-        bars.append((bar_ts, daily_ind.iloc[idx], idx + 1, False))
+        bars.append((bar_ts, daily_ind.iloc[idx], idx + 1, False, True, True, True))
 
     # Replay today's 15m intraday bars chronologically (merging daily trailing indicators)
     if not today_intra.empty:
         daily_template = daily_ind.iloc[-1]
         today_days = len(daily_ind)
-        for ts, intra_row in today_intra.iterrows():
+        for idx, (ts, intra_row) in enumerate(today_intra.iterrows()):
             bar_ts = f"I:{ts.strftime('%Y-%m-%d %H:%M')}"
             if last_bar_ts and bar_ts <= last_bar_ts:
                 continue
@@ -105,12 +162,12 @@ def _build_evaluation_bars(
             merged["Low"] = float(intra_row["Low"])
             merged["Close"] = float(intra_row["Close"])
             merged["Volume"] = int(intra_row["Volume"])
-            bars.append((bar_ts, merged, today_days, True))
+            bars.append((bar_ts, merged, today_days, True, idx == 0, False, True))
         ltp = float(today_intra.iloc[-1]["Close"])
     else:
         ltp = float(daily_ind.iloc[-1]["Close"])
 
-    return bars, ltp
+    return bars, ltp, pending_msg
 
 
 def _ctx_from_db(row: dict[str, Any]) -> StrategyContext:
@@ -161,6 +218,7 @@ def scan_watchlist(
                 listing_date_override=listing_override,
                 include_intraday=True,
                 intraday_interval="15m",
+                include_hourly=(cfg.entry_confirmation == "1h_close"),
             )
         except Exception as exc:
             results.append(
@@ -229,7 +287,7 @@ def scan_watchlist(
             notes = ""
             last_bar_ts = ""
 
-        bars, ltp = _build_evaluation_bars(data, cfg, last_bar_ts=last_bar_ts)
+        bars, ltp, pending_msg = _build_evaluation_bars(data, cfg, last_bar_ts=last_bar_ts)
         if not existing and not replay_history and len(bars) > 1:
             # Strict live-only mode: skip earlier days' breakouts if already above D1 High
             prior_daily = data.daily_df.iloc[1:-1]
@@ -244,10 +302,12 @@ def scan_watchlist(
         if days_listed < 2:
             notes = "Listing Day 1 in progress — waiting for Day 2+"
         else:
-            for bar_ts, eval_bar, bar_days, is_intra in bars:
+            use_high = cfg.entry_confirmation == "instant_cross"
+            for bar_ts, eval_bar, bar_days, is_intra, is_day_start, is_day_end, is_completed in bars:
                 if ctx.state == PositionState.WATCHING and store.count_active_positions() >= cfg.max_concurrent_positions:
                     notes = f"Max concurrent positions ({cfg.max_concurrent_positions}) reached"
-                    last_bar_ts = bar_ts
+                    if is_completed:
+                        last_bar_ts = bar_ts
                     break
 
                 bar_actions = evaluate_bar(
@@ -258,19 +318,26 @@ def scan_watchlist(
                     cfg=cfg,
                     lot_size=lot_size,
                     is_intraday_tick=is_intra,
-                    use_bar_high_trigger=True,
+                    use_bar_high_trigger=use_high,
+                    is_day_start=is_day_start,
+                    is_day_end=is_day_end,
+                    can_enter=is_completed,
                 )
                 actions.extend(bar_actions)
-                last_bar_ts = bar_ts
+                if is_completed:
+                    last_bar_ts = bar_ts
 
             if actions:
                 notes = actions[-1].details
             elif ctx.state == PositionState.WATCHING:
-                dist_pct = ((ctx.d1_high - ltp) / ctx.d1_high) * 100.0 if ctx.d1_high else 0.0
-                if ctx.consolidation_days >= 2:
-                    notes = f"Consolidating {ctx.consolidation_days}d in D1 range ({dist_pct:.1f}% below D1 High)"
-                elif not notes:
-                    notes = f"{dist_pct:.1f}% below D1 High"
+                if pending_msg:
+                    notes = pending_msg
+                else:
+                    dist_pct = ((ctx.d1_high - ltp) / ctx.d1_high) * 100.0 if ctx.d1_high else 0.0
+                    if ctx.consolidation_days >= 2:
+                        notes = f"Consolidating {ctx.consolidation_days}d in D1 range ({dist_pct:.1f}% below D1 High)"
+                    elif not notes:
+                        notes = f"{dist_pct:.1f}% below D1 High"
 
         for act in actions:
             store.log_event(

@@ -78,7 +78,12 @@ def test_stop_loss_hit_at_day1_low():
             ("2026-11-03", 98.0, 98.5, 88.0, 89.0, 60000),
         ],
     )
-    cfg = StrategyConfig(risk_per_trade_inr=1000.0, max_capital_per_trade_inr=100000.0, roundtrip_cost_pct=0.0)
+    cfg = StrategyConfig(
+        entry_confirmation="instant_cross",
+        risk_per_trade_inr=1000.0,
+        max_capital_per_trade_inr=100000.0,
+        roundtrip_cost_pct=0.0,
+    )
     trade, reason = backtest_single_stock(data, cfg)
     assert reason == "OK"
     assert trade is not None
@@ -104,6 +109,7 @@ def test_min_2r_partial_and_open_trailing_runner():
         ],
     )
     cfg = StrategyConfig(
+        entry_confirmation="instant_cross",
         risk_per_trade_inr=1015.0,
         max_capital_per_trade_inr=100000.0,
         partial_exit_at_2r=0.50,
@@ -131,6 +137,7 @@ def test_full_open_trailing_without_partial_booking():
         ],
     )
     cfg = StrategyConfig(
+        entry_confirmation="instant_cross",
         risk_per_trade_inr=1015.0,
         max_capital_per_trade_inr=100000.0,
         partial_exit_at_2r=0.0,
@@ -159,6 +166,7 @@ def test_recover_capital_at_2r_leaves_profit_running():
         ],
     )
     cfg = StrategyConfig(
+        entry_confirmation="instant_cross",
         sizing_mode="fixed_capital",
         max_capital_per_trade_inr=10010.0,
         exit_mode_at_2r="recover_capital",
@@ -205,7 +213,7 @@ def test_gap_up_and_wide_day1_filters():
 def test_scanner_replays_consolidation_breakout_and_strict_mode(tmp_path):
     db_file = str(tmp_path / "test_state.db")
     store = IPOStateStore(db_file)
-    cfg = StrategyConfig(db_path=db_file, min_consolidation_days=2)
+    cfg = StrategyConfig(db_path=db_file, min_consolidation_days=2, entry_confirmation="instant_cross")
 
     # Consolidated 3 days inside D1 range (90-100), then broke out on Day 5 (High 105)
     consol_breakout = _fetched(
@@ -305,3 +313,52 @@ def test_universe_fy_and_catalog_merge():
     assert _indian_fy_for_date(pd.Timestamp("2027-04-01")) == "2027-28"
     cat = _load_seed_catalog()
     assert len(cat) >= 130
+
+
+def test_1h_close_blocks_wick_touch_and_enters_on_confirmed_close():
+    # Day 1: High 100, Low 90 -> trigger 100.10.
+    # Day 2 1H bar 1: High 102.0 >= 100.10, Close 99.50 < 100.10 -> NO entry!
+    # Day 2 1H bar 2: Open 99.60, High 103.0, Close 101.80 >= 100.10 -> BUY at 101.80!
+    daily = _make_daily_df(
+        [
+            ("2026-11-01", 94.0, 100.0, 90.0, 98.0, 50000),
+            ("2026-11-02", 99.0, 103.0, 98.0, 101.8, 80000),
+        ]
+    )
+    hourly_idx = pd.to_datetime(
+        [
+            "2026-11-01 10:15:00+05:30",
+            "2026-11-02 09:15:00+05:30",
+            "2026-11-02 10:15:00+05:30",
+        ]
+    )
+    hourly = pd.DataFrame(
+        {
+            "Open": [94.0, 99.0, 99.6],
+            "High": [100.0, 102.0, 103.0],
+            "Low": [90.0, 98.0, 99.5],
+            "Close": [98.0, 99.5, 101.8],
+            "Volume": [50000, 30000, 50000],
+        },
+        index=hourly_idx,
+    )
+    data = FetchedStockData(
+        input_symbol="ONEHOUR",
+        resolved_symbol="ONEHOUR.NS",
+        exchange="NSE",
+        daily_df=daily,
+        intraday_df=None,
+        hourly_df=hourly,
+        listing_date="2026-11-01",
+        d1_open=94.0,
+        d1_high=100.0,
+        d1_low=90.0,
+        d1_close=98.0,
+        d1_volume=50000,
+        trading_days_available=2,
+    )
+    cfg = StrategyConfig(entry_confirmation="1h_close", roundtrip_cost_pct=0.0)
+    trade, reason = backtest_single_stock(data, cfg)
+    assert reason == "OK"
+    assert trade is not None
+    assert trade.entry_price == 101.80

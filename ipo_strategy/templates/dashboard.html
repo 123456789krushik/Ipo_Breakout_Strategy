@@ -203,6 +203,9 @@
       display: flex; flex-wrap: wrap; align-items: center;
       justify-content: space-between; gap: 10px; margin-bottom: 10px;
     }
+    .chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .chart-controls button { padding: 4px 10px; font-size: 12px; }
+    .chart-controls button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
     .legend span i {
       display: inline-block; width: 10px; height: 3px;
@@ -210,19 +213,28 @@
     }
     #chartBox {
       width: 100%;
-      min-height: 290px;
+      height: 350px;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px;
+      padding: 6px;
       position: relative;
+      user-select: none;
     }
+    #candleCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    #candleCanvas.dragging { cursor: grabbing; }
     #chartTooltip {
       position: absolute; top: 10px; left: 14px;
       font-size: 12px; color: var(--text);
-      background: rgba(18, 25, 46, 0.9);
+      background: rgba(18, 25, 46, 0.92);
       padding: 4px 10px; border-radius: 6px;
       border: 1px solid var(--border); pointer-events: none;
+      z-index: 5;
     }
   </style>
 </head>
@@ -250,7 +262,13 @@
   <div class="container">
     <aside class="sidebar">
       <div class="card">
-        <h2>Watchlist (Name or Ticker)</h2>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0;">Watchlist (1M IPOs)</h2>
+          <div style="display:flex; gap:6px;">
+            <button style="padding:3px 8px; font-size:11px;" onclick="sync1MWatchlist(false)" title="Add newly listed 1-month IPOs">Sync 1M</button>
+            <button style="padding:3px 8px; font-size:11px;" onclick="sync1MWatchlist(true)" title="Reset watchlist to past 1-month IPOs">Reset 1M</button>
+          </div>
+        </div>
         <div class="add-row">
           <input id="newSymbol" placeholder="e.g. ATOMBERG or Swiggy" onkeydown="if(event.key==='Enter')addSymbol()" />
           <input id="newLot" type="number" min="1" value="1" title="Lot size (1 for mainboard, >1 for SME)" />
@@ -262,6 +280,14 @@
       <div class="card">
         <h2>Strategy Parameters</h2>
         <div class="form-grid">
+          <div class="field full">
+            <label>Entry Trigger Mode</label>
+            <select id="entryConfirm">
+              <option value="1h_close" selected>1H Candle Close &gt; D1 High</option>
+              <option value="instant_cross">Instant Cross &gt; D1 High</option>
+              <option value="1d_close">Daily Candle Close &gt; D1 High</option>
+            </select>
+          </div>
           <div class="field">
             <label>Sizing Mode</label>
             <select id="sizingMode">
@@ -446,17 +472,25 @@
         <div class="chart-header">
           <div>
             <h2 style="margin:0;" id="chartTitle">IPO Candlestick Inspector (Click any stock's Chart button)</h2>
+            <small class="muted">Drag horizontally to pan · Scroll wheel to zoom · Move cursor for live price crosshair</small>
+          </div>
+          <div class="chart-controls">
+            <button id="tf1d" class="active" onclick="setChartInterval('1d')">1D</button>
+            <button id="tf1h" onclick="setChartInterval('1h')">1H</button>
+            <button onclick="zoomChart(0.75)" title="Zoom In">+</button>
+            <button onclick="zoomChart(1.35)" title="Zoom Out">-</button>
+            <button onclick="resetChartView()" title="Reset Pan & Zoom">Reset</button>
           </div>
           <div class="legend">
-            <span><i style="background:#10b981"></i>D1 High (Breakout)</span>
+            <span><i style="background:#10b981"></i>D1 High</span>
             <span><i style="background:#ef4444"></i>D1 Low / SL</span>
             <span><i style="background:#3b82f6"></i>Entry</span>
-            <span><i style="background:#f59e0b"></i>Min 1:2 Target</span>
+            <span><i style="background:#f59e0b"></i>Min 1:2</span>
           </div>
         </div>
         <div id="chartBox">
           <div id="chartTooltip">Select a stock to inspect its IPO Day-1 candle and consolidation.</div>
-          <svg id="candleSvg" viewBox="0 0 920 260" width="100%" height="260"></svg>
+          <canvas id="candleCanvas"></canvas>
         </div>
       </div>
     </main>
@@ -483,6 +517,7 @@
 
     function getParams() {
       return {
+        entry_confirmation: document.getElementById("entryConfirm").value,
         sizing_mode: document.getElementById("sizingMode").value,
         risk_per_trade_inr: parseFloat(document.getElementById("riskInr").value) || 2000,
         max_capital_per_trade_inr: parseFloat(document.getElementById("maxCapInr").value) || 50000,
@@ -495,6 +530,16 @@
         max_sl_pct: (parseFloat(document.getElementById("maxSlPct").value) || 20) / 100.0,
         max_gap_up_pct: (parseFloat(document.getElementById("maxGapPct").value) || 4) / 100.0,
       };
+    }
+
+    async function sync1MWatchlist(replace) {
+      const res = await fetch(`/api/watchlist/sync-1m?replace=${replace ? "true" : "false"}`, { method: "POST" });
+      if (!res.ok) {
+        showToast("Failed to sync 1M IPOs");
+        return;
+      }
+      await loadWatchlist();
+      showToast(replace ? "Reset watchlist to past 1-month IPOs" : "Synced latest 1-month IPOs");
     }
 
     async function loadWatchlist() {
@@ -712,25 +757,88 @@
       showToast("Cleared persisted SQLite positions & events");
     }
 
+    // === Interactive Movable Candlestick Chart Engine ===
+    let chartState = {
+      symbol: null,
+      interval: "1d",
+      data: null,
+      viewStart: 0,
+      visibleCount: 35,
+      hoverX: null,
+      hoverY: null,
+      dragging: false,
+      dragStartX: 0,
+      dragStartView: 0,
+    };
+
+    function setChartInterval(tf) {
+      chartState.interval = tf;
+      document.getElementById("tf1d").classList.toggle("active", tf === "1d");
+      document.getElementById("tf1h").classList.toggle("active", tf === "1h");
+      if (chartState.symbol) loadChart(chartState.symbol);
+    }
+
+    function resetChartView() {
+      if (!chartState.data || !chartState.data.candles) return;
+      const total = chartState.data.candles.length;
+      const defCount = chartState.interval === "1h" ? Math.min(total, 50) : Math.min(total, 40);
+      chartState.visibleCount = Math.max(6, defCount);
+      chartState.viewStart = Math.max(0, total - chartState.visibleCount);
+      drawInteractiveChart();
+    }
+
+    function zoomChart(factor, anchorFrac = 0.5) {
+      if (!chartState.data || !chartState.data.candles) return;
+      const total = chartState.data.candles.length;
+      const oldCount = chartState.visibleCount;
+      const newCount = Math.max(6, Math.min(total, Math.round(oldCount * factor)));
+      const anchorIdx = chartState.viewStart + oldCount * anchorFrac;
+      chartState.visibleCount = newCount;
+      chartState.viewStart = Math.max(0, Math.min(total - newCount, anchorIdx - newCount * anchorFrac));
+      drawInteractiveChart();
+    }
+
     async function loadChart(symbol) {
+      chartState.symbol = symbol;
       try {
-        const res = await fetch(`/api/stock/${encodeURIComponent(symbol)}?period=3mo`);
+        const res = await fetch(
+          `/api/stock/${encodeURIComponent(symbol)}?period=3mo&interval=${encodeURIComponent(chartState.interval)}`
+        );
         if (!res.ok) return;
         const data = await res.json();
+        chartState.data = data;
         document.getElementById("chartTitle").textContent =
-          `${data.resolved_symbol} (${data.exchange}) · Listed ${data.listing_date} · Day-1 Range ₹${data.d1_low.toFixed(2)} – ₹${data.d1_high.toFixed(2)}`;
-        drawCandles(data);
+          `${data.resolved_symbol} (${data.exchange}, ${data.interval.toUpperCase()}) · Listed ${data.listing_date} · D1 ₹${data.d1_low.toFixed(2)}–₹${data.d1_high.toFixed(2)}`;
+        resetChartView();
       } catch (_) {}
     }
 
-    function drawCandles(data) {
-      const svg = document.getElementById("candleSvg");
-      const candles = (data.candles || []).slice(-45);
-      if (!candles.length) return;
+    function drawInteractiveChart() {
+      const canvas = document.getElementById("candleCanvas");
+      const box = document.getElementById("chartBox");
+      const data = chartState.data;
+      if (!canvas || !data || !data.candles || !data.candles.length) return;
 
-      const W = 920, H = 260, padL = 18, padR = 72, padT = 20, padB = 24;
+      const dpr = window.devicePixelRatio || 1;
+      const W = Math.max(320, box.clientWidth - 12);
+      const H = Math.max(240, box.clientHeight - 12);
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 12, padR = 82, padT = 32, padB = 26;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
+
+      const allCandles = data.candles;
+      const startIdx = Math.max(0, Math.floor(chartState.viewStart));
+      const endIdx = Math.min(allCandles.length, Math.ceil(chartState.viewStart + chartState.visibleCount));
+      const slice = allCandles.slice(startIdx, endIdx);
+      if (!slice.length) return;
 
       const rec = data.state_record || {};
       const levels = [data.d1_high, data.d1_low];
@@ -738,55 +846,177 @@
       if (rec.stop_loss > 0) levels.push(rec.stop_loss);
       if (rec.target_2r > 0) levels.push(rec.target_2r);
 
-      const minP = Math.min(...candles.map(c => c.low), ...levels) * 0.985;
-      const maxP = Math.max(...candles.map(c => c.high), ...levels) * 1.015;
+      const minP = Math.min(...slice.map(c => c.low), ...levels) * 0.985;
+      const maxP = Math.max(...slice.map(c => c.high), ...levels) * 1.015;
       const span = Math.max(maxP - minP, 0.01);
       const yOf = p => padT + ((maxP - p) / span) * plotH;
+      const pOfY = y => maxP - ((y - padT) / plotH) * span;
 
-      let out = "";
-      const usedLabelY = [];
-      function hLine(price, color, label, dash="4,4") {
-        if (!price || price <= 0) return "";
-        const y = yOf(price);
-        let textY = y + 4;
-        while (usedLabelY.some(prev => Math.abs(prev - textY) < 13)) {
-          textY += 13;
-        }
-        usedLabelY.push(textY);
-        return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="${color}" stroke-width="1.2" stroke-dasharray="${dash}" />
-                <text x="${W - padR + 6}" y="${textY.toFixed(1)}" fill="${color}" font-size="11" font-weight="600">${label} ${price.toFixed(1)}</text>`;
+      // Background gridlines
+      ctx.strokeStyle = "#1c2642";
+      ctx.lineWidth = 1;
+      ctx.font = "11px Segoe UI, sans-serif";
+      for (let g = 0; g <= 4; g++) {
+        const gy = padT + (plotH * g) / 4;
+        const gp = pOfY(gy);
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(W - padR, gy);
+        ctx.stroke();
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(gp.toFixed(1), W - padR + 6, gy + 4);
       }
 
-      out += hLine(data.d1_high, "#10b981", "D1H");
-      out += hLine(data.d1_low, "#ef4444", "D1L");
-      if (rec.entry_price > 0) out += hLine(rec.entry_price, "#3b82f6", "ENT", "2,2");
-      if (rec.stop_loss > 0) out += hLine(rec.stop_loss, "#f87171", "SL", "2,2");
-      if (rec.target_2r > 0) out += hLine(rec.target_2r, "#f59e0b", "2R", "3,3");
+      // Reference horizontal level lines + de-overlapped labels
+      const usedY = [];
+      function drawLevel(price, color, label, dash) {
+        if (!price || price <= 0) return;
+        const y = yOf(price);
+        if (y < padT - 10 || y > H - padB + 10) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(W - padR, y);
+        ctx.stroke();
+        ctx.restore();
 
-      const step = plotW / candles.length;
-      const bodyW = Math.max(4, Math.min(18, step * 0.6));
+        let textY = y + 4;
+        while (usedY.some(prev => Math.abs(prev - textY) < 13)) textY += 13;
+        usedY.push(textY);
+        ctx.fillStyle = color;
+        ctx.font = "600 11px Segoe UI, sans-serif";
+        ctx.fillText(`${label} ${price.toFixed(1)}`, W - padR + 6, textY);
+      }
 
-      candles.forEach((c, idx) => {
-        const cx = padL + idx * step + step / 2;
-        const isUp = c.close >= c.open;
-        const col = idx === 0 && candles.length < 45 ? "#60a5fa" : (isUp ? "#10b981" : "#ef4444");
+      drawLevel(data.d1_high, "#10b981", "D1H", [5, 4]);
+      drawLevel(data.d1_low, "#ef4444", "D1L", [5, 4]);
+      if (rec.entry_price > 0) drawLevel(rec.entry_price, "#3b82f6", "ENT", [2, 2]);
+      if (rec.stop_loss > 0) drawLevel(rec.stop_loss, "#f87171", "SL", [2, 2]);
+      if (rec.target_2r > 0) drawLevel(rec.target_2r, "#f59e0b", "2R", [3, 3]);
+
+      // Candles
+      const step = plotW / slice.length;
+      const bodyW = Math.max(3, Math.min(20, step * 0.62));
+      const d1Date = data.listing_date;
+
+      slice.forEach((c, i) => {
+        const cx = padL + i * step + step / 2;
+        const isD1 = c.date.startsWith(d1Date) && startIdx + i === 0;
+        const col = isD1 ? "#60a5fa" : (c.close >= c.open ? "#10b981" : "#ef4444");
         const yH = yOf(c.high), yL = yOf(c.low), yO = yOf(c.open), yC = yOf(c.close);
+
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cx, yH);
+        ctx.lineTo(cx, yL);
+        ctx.stroke();
+
+        ctx.fillStyle = col;
         const top = Math.min(yO, yC);
-        const h = Math.max(2, Math.abs(yO - yC));
-        out += `<g class="c-bar" data-info="${c.date} · O:${c.open} H:${c.high} L:${c.low} C:${c.close} Vol:${c.volume.toLocaleString()}">
-                  <line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.4" />
-                  <rect x="${(cx - bodyW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bodyW.toFixed(1)}" height="${h.toFixed(1)}" fill="${col}" rx="1.5" />
-                </g>`;
+        const bh = Math.max(2, Math.abs(yO - yC));
+        ctx.fillRect(cx - bodyW / 2, top, bodyW, bh);
       });
 
-      svg.innerHTML = out;
+      // X-axis boundary labels
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px Segoe UI, sans-serif";
+      ctx.fillText(slice[0].date, padL, H - 7);
+      const lastLbl = slice[slice.length - 1].date;
+      ctx.fillText(lastLbl, Math.max(padL + 100, W - padR - ctx.measureText(lastLbl).width), H - 7);
+
+      // Interactive Crosshair & Live Price Readout
       const tip = document.getElementById("chartTooltip");
-      const last = candles[candles.length - 1];
-      tip.textContent = `${last.date} · O:${last.open} H:${last.high} L:${last.low} C:${last.close} Vol:${last.volume.toLocaleString()}`;
-      svg.querySelectorAll(".c-bar").forEach(g => {
-        g.addEventListener("mouseenter", () => { tip.textContent = g.getAttribute("data-info"); });
-      });
+      let activeCandle = slice[slice.length - 1];
+      if (
+        chartState.hoverX !== null &&
+        chartState.hoverY !== null &&
+        chartState.hoverX >= padL &&
+        chartState.hoverX <= W - padR &&
+        chartState.hoverY >= padT &&
+        chartState.hoverY <= H - padB
+      ) {
+        const relIdx = Math.max(0, Math.min(slice.length - 1, Math.floor((chartState.hoverX - padL) / step)));
+        activeCandle = slice[relIdx];
+        const snapX = padL + relIdx * step + step / 2;
+        const curY = chartState.hoverY;
+        const curPrice = pOfY(curY);
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(snapX, padT);
+        ctx.lineTo(snapX, H - padB);
+        ctx.moveTo(padL, curY);
+        ctx.lineTo(W - padR, curY);
+        ctx.stroke();
+        ctx.restore();
+
+        // Right-axis price pill
+        ctx.fillStyle = "#2563eb";
+        ctx.fillRect(W - padR + 2, curY - 9, padR - 4, 18);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "600 11px Segoe UI, sans-serif";
+        ctx.fillText(`₹${curPrice.toFixed(2)}`, W - padR + 6, curY + 4);
+
+        // Bottom date pill
+        const dTxt = activeCandle.date;
+        const dW = ctx.measureText(dTxt).width + 10;
+        const dX = Math.max(padL, Math.min(W - padR - dW, snapX - dW / 2));
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(dX, H - padB + 2, dW, 18);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText(dTxt, dX + 5, H - padB + 15);
+      }
+
+      const chg = activeCandle.open > 0 ? ((activeCandle.close - activeCandle.open) / activeCandle.open) * 100 : 0;
+      tip.textContent =
+        `${activeCandle.date} · O:₹${activeCandle.open} H:₹${activeCandle.high} L:₹${activeCandle.low} ` +
+        `C:₹${activeCandle.close} (${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%) · Vol:${activeCandle.volume.toLocaleString()}`;
     }
+
+    (function bindChartEvents() {
+      const canvas = document.getElementById("candleCanvas");
+      canvas.addEventListener("mousedown", e => {
+        chartState.dragging = true;
+        chartState.dragStartX = e.offsetX;
+        chartState.dragStartView = chartState.viewStart;
+        canvas.classList.add("dragging");
+      });
+      window.addEventListener("mouseup", () => {
+        chartState.dragging = false;
+        canvas.classList.remove("dragging");
+      });
+      canvas.addEventListener("mousemove", e => {
+        chartState.hoverX = e.offsetX;
+        chartState.hoverY = e.offsetY;
+        if (chartState.dragging && chartState.data && chartState.data.candles) {
+          const plotW = Math.max(100, canvas.clientWidth - 94);
+          const pxPerBar = plotW / Math.max(1, chartState.visibleCount);
+          const dxBars = (chartState.dragStartX - e.offsetX) / pxPerBar;
+          const total = chartState.data.candles.length;
+          chartState.viewStart = Math.max(0, Math.min(total - chartState.visibleCount, chartState.dragStartView + dxBars));
+        }
+        drawInteractiveChart();
+      });
+      canvas.addEventListener("mouseleave", () => {
+        chartState.hoverX = null;
+        chartState.hoverY = null;
+        drawInteractiveChart();
+      });
+      canvas.addEventListener("wheel", e => {
+        e.preventDefault();
+        const plotW = Math.max(100, canvas.clientWidth - 94);
+        const frac = Math.max(0, Math.min(1, (e.offsetX - 12) / plotW));
+        zoomChart(e.deltaY > 0 ? 1.18 : 0.85, frac);
+      }, { passive: false });
+      window.addEventListener("resize", () => drawInteractiveChart());
+    })();
 
     document.getElementById("autoRefresh").addEventListener("change", e => {
       if (e.target.checked) {
